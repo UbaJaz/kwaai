@@ -37,5 +37,9 @@
   "held": [
     { "course": "EXS2001F", "body": "Honestly the worst course, the lecturer is useless and should not be teaching.", "flags": "Strong language or insult" },
     { "course": "PRE2001F", "body": "I heard the lecturer marks some students easier than others. Something is going on.", "flags": "Possible allegation (needs proof, so a moderator checks it)" }
-  ]
+  ],
+  "tips": {
+    "kwaai": ["Do the weekly tut problems: the class tests come straight from them.", "Start the project in week one, not week five.", "The past papers are gold. Do the last three years under time.", "Go to consultation hours, they're quiet and really helpful.", "Rewrite your notes after each lecture, it pays off in exam season.", "Form a study group early, the tuts are easier with friends."],
+    "nah": ["The workload spikes after the vac, plan for it.", "Lectures move fast, so read the notes before class.", "Don't leave the assignments for the weekend before, they take longer than you think.", "The exam is very different to the tests, so practise the long questions."]
+  }
 }

@@ -173,7 +173,7 @@ function addSamples(db) {
 // wait for a moderator to show what screening holds back. Small on purpose: it seeds in well under a second.
 function seedDemo(db) {
   const demo = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'demo', 'courses.json'), 'utf8'));
-  db.exec('DELETE FROM reports; DELETE FROM takedowns; DELETE FROM mod_log; DELETE FROM reviews; DELETE FROM lecturer_suggestions; DELETE FROM lecturers; DELETE FROM courses; DELETE FROM departments;');
+  db.exec('DELETE FROM reports; DELETE FROM takedowns; DELETE FROM mod_log; DELETE FROM reviews; DELETE FROM verdict_reports; DELETE FROM verdicts; DELETE FROM lecturer_suggestions; DELETE FROM lecturers; DELETE FROM courses; DELETE FROM departments;');
   db.exec('BEGIN');
   try {
     const addDept = db.prepare('INSERT INTO departments (code, name) VALUES (?, ?)');
@@ -204,6 +204,18 @@ function seedDemo(db) {
         const tags = [...new Set([pick(TAG_POOL[mood]), pick(TAG_POOL[mood])])].slice(0, 1 + Math.floor(rand() * 2));
         addReview.run(c.code, lecturerId.get(pick(c.taughtBy)), year - Math.floor(rand() * 2), r.teaching, r.engagement, r.exams, r.support, r.difficulty, r.workload,
           r.overall, tags.join('|'), rand() < 0.8 ? pick(demo.bodies[mood]) : '', 'published', '', day(10 + Math.floor(rand() * 300)));
+      }
+    }
+    // kwaai-or-nah votes from 7 made-up voters, most with a tip, so every course has its vote result and tips showing.
+    // Their accounts aren't demo-...@ (src/db.js deletes those after 48 hours).
+    const addVoter = db.prepare(`INSERT INTO users (email, uni, is_test, agreed_at) VALUES (?, 'uct', 1, CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET is_test = 1 RETURNING id`);
+    const voters = Array.from({ length: 7 }, (_, i) => Number(addVoter.get(`sample-voter-${i + 1}@kwaai.invalid`).id));
+    const addVerdict = db.prepare(`INSERT INTO verdicts (course, user_id, year, lekker, tip, created_at) VALUES (?, ?, ?, ?, ?, ?)`);
+    for (const c of demo.courses) {
+      const liked = c.personality.slice(0, 4).reduce((a, b) => a + b, 0) / 4; // the four scores behind the stars
+      for (const id of voters) {
+        const lekker = rand() < (liked - 2) / 2.5 ? 1 : 0;
+        addVerdict.run(c.code, id, year - Math.floor(rand() * 2), lekker, rand() < 0.85 ? pick(demo.tips[lekker ? 'kwaai' : 'nah']) : '', day(5 + Math.floor(rand() * 200)));
       }
     }
     for (const h of demo.held) {
