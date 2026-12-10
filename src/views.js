@@ -2864,13 +2864,16 @@ function takedown(ctx, { review, error, values = {} }) {
 // The demo's front page (DEMO_MODE=1): what Kwaai is, that the demo is made up, and one button per side.
 function demoLanding(ctx) {
   return layout({ ...ctx, title: 'Try Kwaai', path: '/demo', description: 'A demo of Kwaai with made-up data: course ratings and a semester planner for students, tut registers and DP tracking for lecturers.' }, html`
-  <section class="hero">
+  <section class="hero demo-hero">
     <div class="hero-main">
       <p class="eyebrow"><b>Demo</b> · made-up data</p>
       <h1>Find out if a course is <em class="hl">kwaai</em> before you register.</h1>
-      <p class="lede">Kwaai is a student hub for UCT, built by two UCT students, Ubayd Hattas and Jaswin Chinthala: course ratings, workload scores and tips from students who took a course, and a planner that checks a semester against the handbook. It isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
-      <p>Everything in this demo is made up: the courses, the lecturers, the students and the reviews. Nothing you do here reaches a real person.</p>
+      <p class="lede">A student hub for UCT, built by two UCT students, Ubayd Hattas and Jaswin Chinthala: course ratings, workload scores and tips from students who took a course, and a planner that checks your semester against the handbook.</p>
     </div>
+    <aside class="card demo-note">
+      <p><strong>Everything here is made up:</strong> the courses, the lecturers, the students and the reviews. Nothing you do reaches a real person.</p>
+      <p class="fine">Kwaai isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
+    </aside>
   </section>
   <h2 class="label">Pick a side to try</h2>
   <section class="paths" aria-label="Start the demo">
