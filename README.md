@@ -4,6 +4,22 @@
 
 Not affiliated with any university. "Kwaai" is South African slang that means both "cool" and "strict", which covers a great course and a brutal exam. The brand avoids "RateMyProfessor" (a US trademark) and never uses a university's name, crest or logo as part of it.
 
+## Try it
+
+**Demo: [kwaai.onrender.com](https://kwaai.onrender.com)**, with made-up courses, lecturers and students. Tap **Start as a student** to rate a course, plan a semester and time your study, or **Start as a lecturer** to take a tut register and see who might lose DP. No sign-up; each demo account is deleted after 48 hours. The free host sleeps when idle, so the first visit can take about a minute to load.
+
+To run it on your own machine (Node 22.13 or later):
+
+```sh
+npm install
+npm test                      # 183 tests
+DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
+```
+
+Without `DEMO_MODE`, `npm start` runs the full site with all 3,160 UCT courses and sample reviews marked **Sample**.
+
+Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claude Code) as a pair programmer.
+
 ## Brand
 
 - **Colours:** ink `#151d2b`, lime `#c8f169` (only ever a fill behind ink text), paper `#f7f7f2`. Defined at the top of `public/style.css`.
@@ -113,6 +129,8 @@ For showing the site to people before launch. Render's free plan has no persiste
 3. To send real sign-in emails (recommended, see below), also set `BREVO_API_KEY`, `EMAIL_FROM` and `BASE_URL` = `https://kwaai.onrender.com`. Without them the sign-in code and link show on screen, so **anyone could sign in as any student**: keep `DEMO_PASSWORD` set in that case.
 4. Deploy. The first visit after it sleeps takes about a minute.
 
+**Public demo instead** (what the [Try it](#try-it) link runs): set `DEMO_MODE` = `1` and remove `DEMO_PASSWORD`. The demo loads only the made-up catalogue in `data/demo`, turns email sign-in off and gives each visitor a throwaway account, so it is safe to open to anyone. A free uptime monitor pinging `/healthz` every 10 minutes keeps it awake.
+
 #### Sign-in emails with Brevo (free, no domain needed)
 
 Render's free plan blocks SMTP, so emails go through Brevo's HTTP API. The free plan sends 300 emails a day.
@@ -156,7 +174,7 @@ Backups: the server writes one to `/data/backups` every day by itself (see [Back
 | `ADMIN_PASSWORD_HASH` | no | Turns on the admin sign-in at `/admin/login`. Make it with `npm run admin-hash` (see below). Never put the password itself here. |
 | `ADMIN_USERNAME` | no | The admin's username. Defaults to `kwaai`. |
 | `TEST_TOOLS` | no, and refused in production | `1` shows `/admin/tools` to the admin: fake study days, streaks and students for testing. The server won't start with it in production. |
-| `DEMO_MODE` | no, demo service only | `1` runs the lecturer demo: every page is `noindex`, the top bar says everything is made up, and email sign-in is off. `/healthz` (always on) answers keep-alive pings. |
+| `DEMO_MODE` | no, demo service only | `1` runs the public demo (made-up catalogue, one-tap student and lecturer accounts): every page is `noindex`, the top bar says everything is made up, and email sign-in is off. `/healthz` (always on) answers keep-alive pings. |
 | `DEMO_PASSWORD` | no, never at launch | Makes every page ask for this password, for private demos. The server logs a reminder while it's set. |
 | `SAMPLES` | no, seed script only | `SAMPLES=0 npm run seed` removes the made-up sample lecturers and reviews. |
 | `DB_FILE`, `BACKUP_DIR`, `PORT` | no | Paths and port. |
