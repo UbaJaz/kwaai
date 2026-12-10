@@ -465,7 +465,7 @@ function cleanUp(db, now = Date.now()) {
   deleteOldDemos(db, now);
 }
 
-// Lecturer demo sandboxes (src/app.js /demo/start) go after 48 hours: the visitor's throwaway account, its made-up
+// Demo sandboxes (src/app.js /demo/start and /demo/student) go after 48 hours: the visitor's throwaway account, its made-up
 // students and their class with everything in it. Every one of those accounts is demo-...@kwaai.invalid.
 function deleteOldDemos(db, now) {
   const ids = db.prepare(`SELECT id FROM users WHERE email LIKE 'demo-%@kwaai.invalid' AND created_at < datetime(? / 1000, 'unixepoch', '-48 hours')`).all(now).map((r) => Number(r.id));
@@ -475,7 +475,16 @@ function deleteOldDemos(db, now) {
   const factsByUser = db.prepare('PRAGMA table_info(course_facts)').all().some((c) => c.name === 'user_id');
   db.exec('BEGIN');
   try {
-    db.exec(`DELETE FROM classes WHERE owner_id IN (${list});
+    // demo students can rate, vote and report like real ones (same order as /account/delete in src/app.js)
+    db.exec(`DELETE FROM reports WHERE review_id IN (SELECT id FROM reviews WHERE user_id IN (${list}));
+      UPDATE takedowns SET review_id = NULL WHERE review_id IN (SELECT id FROM reviews WHERE user_id IN (${list}));
+      DELETE FROM reviews WHERE user_id IN (${list});
+      DELETE FROM verdicts WHERE user_id IN (${list});
+      DELETE FROM verdict_reports WHERE user_id IN (${list});
+      DELETE FROM fact_reports WHERE user_id IN (${list});
+      UPDATE reports SET user_id = NULL WHERE user_id IN (${list});
+      UPDATE lecturer_suggestions SET user_id = NULL WHERE user_id IN (${list});
+      DELETE FROM classes WHERE owner_id IN (${list});
       DELETE FROM study_groups WHERE owner_id IN (${list});
       DELETE FROM group_members WHERE user_id IN (${list});
       DELETE FROM class_members WHERE user_id IN (${list});

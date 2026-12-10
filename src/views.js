@@ -2861,19 +2861,33 @@ function takedown(ctx, { review, error, values = {} }) {
   </section>`);
 }
 
-// The lecturer demo's front page (DEMO_MODE=1): what Kwaai is, that the demo is made up, and one button.
+// The demo's front page (DEMO_MODE=1): what Kwaai is, that the demo is made up, and one button per side.
 function demoLanding(ctx) {
-  return layout({ ...ctx, title: 'Try Kwaai as a lecturer', path: '/demo', description: 'A demo of Kwaai for UCT lecturers: tut registers, DP tracking and class tools, with made-up students.' }, html`
-  <section class="narrow">
-    <h1 class="page-title">Try Kwaai as a lecturer</h1>
-    <p class="lede small">Kwaai is a course review and semester planning site built by two UCT students, Ubayd Hattas and Jaswin Chinthala. It isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
-    <p>Everything in this demo is made up: the courses, the lecturers, the students and the reviews. Nothing you do here reaches a real student.</p>
-    <p>Start it and you're the lecturer of a class of 14 made-up students, with six weeks of tutorial registers already taken. You can take a register, see who might lose DP, ask the class a question and read how reviews are kept fair. It takes a few minutes.</p>
-    <form method="post" action="/demo/start" class="card form">
-      <button class="btn btn-big">Try it as a lecturer</button>
-      <p class="fine">No sign-up and no email. Your demo class is deleted after 48 hours.</p>
+  return layout({ ...ctx, title: 'Try Kwaai', path: '/demo', description: 'A demo of Kwaai with made-up data: course ratings and a semester planner for students, tut registers and DP tracking for lecturers.' }, html`
+  <section class="hero">
+    <div class="hero-main">
+      <p class="eyebrow"><b>Demo</b> · made-up data</p>
+      <h1>Find out if a course is <em class="hl">kwaai</em> before you register.</h1>
+      <p class="lede">Kwaai is a student hub for UCT, built by two UCT students, Ubayd Hattas and Jaswin Chinthala: course ratings, workload scores and tips from students who took a course, and a planner that checks a semester against the handbook. It isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
+      <p>Everything in this demo is made up: the courses, the lecturers, the students and the reviews. Nothing you do here reaches a real person.</p>
+    </div>
+  </section>
+  <h2 class="label">Pick a side to try</h2>
+  <section class="paths" aria-label="Start the demo">
+    <form method="post" action="/demo/student" class="card path">
+      <span class="label">For students</span>
+      <h2>Try it as a student</h2>
+      <p>Browse ratings and tips, rate a course, plan a semester with clash and prerequisite checks, and start the study timer.</p>
+      <button class="btn btn-big">Start as a student</button>
     </form>
-  </section>`);
+    <form method="post" action="/demo/start" class="card path">
+      <span class="label">For lecturers</span>
+      <h2>Try it as a lecturer</h2>
+      <p>Get a class of 14 made-up students with six weeks of tutorial registers. Take a register, see who might lose DP and ask the class a question.</p>
+      <button class="btn btn-big btn-outline">Start as a lecturer</button>
+    </form>
+  </section>
+  <p class="fine">No sign-up and no email. Your demo account is deleted after 48 hours.</p>`);
 }
 
 // plain wording and no emoji: lecturers reach these pages too (docs/ux-plan.md section 5); callers' emoji fields are ignored

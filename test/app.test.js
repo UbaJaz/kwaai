@@ -993,6 +993,30 @@ test('the lecturer demo: one tap gives each visitor their own made-up class, del
   assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM classes WHERE id = ?`).get(b.classId).n, 1);
 });
 
+test('the student demo: one tap signs in a made-up student who can vote, deleted with their vote after 48 hours', async (t) => {
+  const sdb = openDb(':memory:');
+  seedDemo(sdb);
+  const srv = createApp(sdb, { devMode: false, demoMode: true }).listen(0);
+  t.after(() => srv.close());
+  await new Promise((r) => srv.once('listening', r));
+  const b = browser(() => `http://localhost:${srv.address().port}`);
+  assert.match(await b.text('/demo'), /Try it as a student/);
+  const res = await b.post('/demo/student', {});
+  assert.equal(res.status, 303);
+  assert.equal(res.headers.get('location'), '/', 'straight onto the student hub');
+  const me = sdb.prepare(`SELECT id, email, role FROM users WHERE email LIKE 'demo-%' AND role = 'student'`).get();
+  assert.match(me.email, /^demo-[a-f0-9]{12}@kwaai\.invalid$/, 'a throwaway address that can never get email');
+  assert.match(await b.text('/'), /Sign out/, 'signed in');
+
+  assert.equal((await b.post('/courses/EXS1001F/verdict', { lekker: '1', year: String(new Date().getFullYear()), tip: 'Do the weekly problems.' })).status, 303);
+  assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM verdicts WHERE user_id = ?`).get(me.id).n, 1, 'the vote counts');
+
+  sdb.prepare(`UPDATE users SET created_at = datetime('now', '-49 hours') WHERE id = ?`).run(me.id);
+  cleanUp(sdb);
+  assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM users WHERE id = ?`).get(me.id).n, 0, 'the made-up student is deleted');
+  assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM verdicts WHERE user_id = ?`).get(me.id).n, 0, 'and their vote with them');
+});
+
 test('the demo catalogue is made up: no real course or staff name, and two reviews waiting for a moderator', () => {
   const fs = require('node:fs');
   const db = openDb(':memory:');

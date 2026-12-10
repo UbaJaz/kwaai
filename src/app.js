@@ -210,7 +210,14 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const DEMO_COURSE = 'EXS1001F'; // from data/demo/courses.json
     app.get('/', (req, res, next) => (req.user ? next() : res.redirect(303, '/demo')));
     app.get('/demo', (req, res) => res.page(views.demoLanding(req.ctx)));
-    app.post('/demo/start', limit(10, 60 * MIN, (req) => `demo:${req.ip}`, 'You have started a lot of demos from this connection. Please wait an hour and try again.'), (req, res) => {
+    const demoLimit = limit(10, 60 * MIN, (req) => `demo:${req.ip}`, 'You have started a lot of demos from this connection. Please wait an hour and try again.');
+    // the student side: a throwaway student account on the made-up catalogue, signed in on the student hub
+    app.post('/demo/student', demoLimit, (req, res) => {
+      const email = `demo-${crypto.randomBytes(6).toString('hex')}@kwaai.invalid`;
+      q(`INSERT INTO users (email, uni, role, is_test, agreed_at) VALUES (?, ?, 'student', 1, CURRENT_TIMESTAMP)`).run(email, CURRENT.slug);
+      startSession(req, res, email, '/');
+    });
+    app.post('/demo/start', demoLimit, (req, res) => {
       const token = crypto.randomBytes(6).toString('hex');
       const add = q(`INSERT INTO users (email, uni, role, is_test, agreed_at) VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP)`);
       const ownerEmail = `demo-${token}@kwaai.invalid`;
@@ -1497,7 +1504,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
 
   // The demo has no email sign-in: visitors get a made-up account from /demo, so nobody can sign in as a real address.
   if (demoMode) {
-    app.get('/login', (req, res) => res.page(views.message(req.ctx, { title: 'No sign-in needed', emoji: '👋', text: "This demo doesn't need an account. Start it from the demo page and you get a made-up lecturer account with a class to try.", link: { href: '/demo', label: 'Start the demo' } })));
+    app.get('/login', (req, res) => res.page(views.message(req.ctx, { title: 'No sign-in needed', emoji: '👋', text: "This demo doesn't need an account. Start it from the demo page and you get a made-up student or lecturer account to try.", link: { href: '/demo', label: 'Start the demo' } })));
     app.all(['/login', '/login/code', '/auth/:token'], (req, res) => res.status(404).page(notFound(req)));
   }
   app.get('/login', (req, res) => res.page(views.login(req.ctx, { next: safeNext(req.query.next) })));
@@ -2677,9 +2684,9 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const sid = crypto.randomBytes(32).toString('hex');
     q(`INSERT INTO sessions (hash, user_id, expires) VALUES (?, ?, ?)`).run(sha(sid), user.id, Date.now() + SESSION_TTL);
     res.cookie('sid', sid, { httpOnly: true, sameSite: 'lax', secure: !devMode, maxAge: SESSION_TTL });
-    flashRedirect(res, safeNext(next), 'ok', demoMode && email.startsWith('demo-')
-      ? "This is your demo class. Every student in it is made up, so try anything."
-      : "You're signed in. Anything you post shows without your name.");
+    flashRedirect(res, safeNext(next), 'ok', !(demoMode && email.startsWith('demo-')) ? "You're signed in. Anything you post shows without your name."
+      : user.role === 'staff' ? 'This is your demo class. Every student in it is made up, so try anything.'
+        : "You're a made-up student. Rate a course, plan a semester or start the study timer: everything here is made up.");
   }
 
   app.post('/login/code', limits.login, limits.loginCode, limits.loginCodeEmail, (req, res) => {

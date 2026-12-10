@@ -208,6 +208,7 @@ legend { font: 600 1.05rem var(--display); padding: 0 8px 0 0; }
 .paths-more { margin-bottom: 40px; }
 .path { display: flex; flex-direction: column; gap: 6px; padding: 22px 24px; text-decoration: none; border-color: var(--line-strong); transition: border-color .12s; }
 .path:hover { border-color: var(--ink); }
+.path .btn { margin-top: auto; } /* the demo page's two doors: buttons line up at the bottom */
 /* cards you can click lift a little */
 .path, a.card.today-strip, .group-list li { transition: transform .15s ease-out, box-shadow .15s ease-out, border-color .12s; }
 .path:hover, a.card.today-strip:hover, .group-list li:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(21 29 43 / 8%); }
