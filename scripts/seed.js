@@ -213,9 +213,12 @@ function seedDemo(db) {
     const addVerdict = db.prepare(`INSERT INTO verdicts (course, user_id, year, lekker, tip, created_at) VALUES (?, ?, ?, ?, ?, ?)`);
     for (const c of demo.courses) {
       const liked = c.personality.slice(0, 4).reduce((a, b) => a + b, 0) / 4; // the four scores behind the stars
+      const used = new Set(); // no tip twice on one course
       for (const id of voters) {
         const lekker = rand() < (liked - 2) / 2.5 ? 1 : 0;
-        addVerdict.run(c.code, id, year - Math.floor(rand() * 2), lekker, rand() < 0.85 ? pick(demo.tips[lekker ? 'kwaai' : 'nah']) : '', day(5 + Math.floor(rand() * 200)));
+        const tip = rand() < 0.85 ? pick(demo.tips[lekker ? 'kwaai' : 'nah'].filter((t) => !used.has(t))) ?? '' : '';
+        used.add(tip);
+        addVerdict.run(c.code, id, year - Math.floor(rand() * 2), lekker, tip, day(5 + Math.floor(rand() * 200)));
       }
     }
     for (const h of demo.held) {
