@@ -2548,7 +2548,7 @@ function privacy(ctx) {
     <li><strong>A leaderboard profile</strong>, only if you tick "Put me on the leaderboards" in <a href="/account/profile">leaderboard settings</a>: a display name (or none, if you appear anonymously), and the faculty, major and year you choose to give, with the date you joined. Other signed-in students at your university then see that name or an anonymous label like "2nd-year Computer Science student", next to your study minutes for the day, week and month. Students can report a name; reports record who reported which student, and a moderator sees the name and the report count. Untick the box to leave: your profile is deleted straight away and you disappear from the boards. Your email is never shown.</li>
     <li><strong>Study groups</strong> you start or join: the group's name, its invite code, who started it, and the name you chose to be called in it. Members of a group see each other's group names and study minutes, and while your timer runs they see that you're studying, which course and for how long; people outside it see only the group's name and size when they open the invite link. Leave a group at any time; a group is deleted when its last member leaves or its owner deletes it.</li>
     <li><strong>A calendar link</strong>, only if you make one on <a href="/week">Your week</a>: your course codes and timetable choices, stored under a random address so your calendar app can fetch them. No name, email or "about you" answers. Delete it there at any time; links nobody has used for 12 months are deleted automatically.</li>
-    <li><strong>Classes you join</strong> with a lecturer's class code. Before you join, the join screen shows what's shared, and joining is your consent. The class's lecturer and tutors see your student number (the part of your myuct address before the @), the name you give (or the name on their class list), the minutes you time for that course on the study timer and how many days you studied in the last 14, your tut and prac attendance, your DP status worked out from it, and warnings like "missed the last two sessions" or "can't reach DP" that help them check in on students. They don't see your study time for other courses, or your marks, reviews, votes or tips. Classmates see your name, or "Anonymous" if you choose that, and your minutes for that course; never your student number. You see your own attendance and DP warnings on the class page and on Today. Leave a class at any time.</li>
+    <li><strong>Classes you join</strong> with a lecturer's class code. Before you join, the join screen shows what's shared, and joining is your consent. The class's lecturer and tutors see your student number (the part of your myuct address before the @), the name you give (or the name on their class list), the minutes you time for that course on the study timer and how many days you studied in the last 14, your tut and prac attendance, your DP status worked out from it, and warnings like "missed the last two sessions" or "can't reach DP" that help them check in on students. They don't see your study time for other courses, or your marks, reviews, votes or tips. Classmates see your name, or "Anonymous" if you choose that, and your minutes for that course; never your student number. You see your own attendance and DP warnings on the class page and on Today. Leave a class at any time. Leaving, or being removed by the lecturer, takes you off the class, but attendance already recorded for you stays stored under your student number: it still shows on the register if you're on the lecturer's own class list, or if you join again. It's deleted when the class is deleted or when you delete your account (apart from marks on a lecturer's own list, see How long we keep it). A class rep, a student the lecturer picks, can post announcements and dates but sees only what other classmates see.</li>
     <li><strong>Attendance.</strong> When you check in by scanning a tutor's QR code we record the session, the time, and a random id stored in a cookie on your phone, so the register can flag one phone checking in for two people. A tutor or lecturer can also mark you present, late, excused or absent by student number.</li>
     <li><strong>Class lists from lecturers.</strong> A lecturer can paste their official class list: student numbers, names, and tut and prac groups. This covers students who don't use Kwaai, so attendance and DP can be kept for the whole class. The lecturer gives us this list for their teaching, and only that class's lecturer and tutors see it.</li>
     <li><strong>Class announcements, dates and pulse checks.</strong> Announcements show the poster's name and role, and we record who has read or reported each one. Test and assignment dates show to everyone with the course in their plan. Pulse-check answers are anonymous to everyone, the lecturer included: we keep only a count for each option, and that you answered, never what you chose.</li>
@@ -2563,7 +2563,7 @@ function privacy(ctx) {
 
   <h2>Who else sees it</h2>
   <ul>
-    <li>Moderators (currently the two of us), who see hidden reviews, reports and removal requests. The moderation page doesn't show who wrote a review. See <a href="#anonymity">how anonymous your reviews are</a>.</li>
+    <li>Moderators (currently the two of us), who see hidden reviews, reports and removal requests, class announcements that members have reported, and reported leaderboard names. The moderation page doesn't show who wrote a review. As the people who run Kwaai, the two of us can also see anything in its database and backups, class records included. See <a href="#anonymity">how anonymous your reviews are</a>.</li>
     <li>The lecturer and tutors of each class you join, as set out under Classes above.</li>
     <li>Our email provider, Brevo (a French company), which sends sign-in emails. It receives your email address and processes it in the EU under the GDPR and its own data-processing terms.</li>
     <li>Our hosting provider, Fly.io (a US company), which runs the site and its database on its servers in Johannesburg. Fly.io processes it under its own data-protection terms, and as a US company it may access it from outside South Africa to run the service; we rely on POPIA section 72 for that because we need it to run the service you signed up for.</li>
@@ -2611,7 +2611,7 @@ function terms(ctx) {
     <li><strong>Permission to show your review.</strong> By posting, you let Kwaai display your review on this site. You can delete it at any time.</li>
     <li><strong>Moderation.</strong> We may hide or remove any review, and suspend any account, that breaks these terms or the house rules, or that we reasonably think could harm someone. Reviews may be hidden while a report or removal request is looked at.</li>
     <li><strong>Classes (for staff).</strong> Only create a class for a course you teach, and only add tutors who teach it. Use class lists, attendance, progress and downloads only to teach and administer that course, keep downloaded files safe, and follow UCT's rules on student information. Don't add anyone to a class list who isn't in the class. We may delete a class that breaks these terms.</li>
-    <li><strong>Classes (for students).</strong> Check in only for yourself, at sessions you attend. Checking in for someone else, or sharing the QR code with people who aren't there, is against these terms and the lecturer will see it on the register.</li>
+    <li><strong>Classes (for students).</strong> Check in only for yourself, at sessions you attend. Checking in for someone else, or sharing the QR code with people who aren't there, is against these terms and the lecturer will see it on the register. If you're a class rep, post only accurate announcements and dates about that class.</li>
     <li><strong>Flashcards.</strong> Your flashcards are private notes for your own study. Don't put in anything you aren't allowed to keep, such as exam papers or material a lecturer has told students not to copy. We may delete a card or account that's misused.</li>
     <li><strong>Opinions, not facts.</strong> Reviews are the personal opinions of individual students, not statements by Kwaai. Ratings are averages of those opinions.</li>
     <li><strong>No guarantees.</strong> The site is provided as is, for free. We don't guarantee it will always be available or accurate, and to the extent the law allows we're not liable for decisions you make using it.</li>
@@ -2861,19 +2861,36 @@ function takedown(ctx, { review, error, values = {} }) {
   </section>`);
 }
 
-// The lecturer demo's front page (DEMO_MODE=1): what Kwaai is, that the demo is made up, and one button.
+// The demo's front page (DEMO_MODE=1): what Kwaai is, that the demo is made up, and one button per side.
 function demoLanding(ctx) {
-  return layout({ ...ctx, title: 'Try Kwaai as a lecturer', path: '/demo', description: 'A demo of Kwaai for UCT lecturers: tut registers, DP tracking and class tools, with made-up students.' }, html`
-  <section class="narrow">
-    <h1 class="page-title">Try Kwaai as a lecturer</h1>
-    <p class="lede small">Kwaai is a course review and semester planning site built by two UCT students, Ubayd Hattas and Jaswin Chinthala. It isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
-    <p>Everything in this demo is made up: the courses, the lecturers, the students and the reviews. Nothing you do here reaches a real student.</p>
-    <p>Start it and you're the lecturer of a class of 14 made-up students, with six weeks of tutorial registers already taken. You can take a register, see who might lose DP, ask the class a question and read how reviews are kept fair. It takes a few minutes.</p>
-    <form method="post" action="/demo/start" class="card form">
-      <button class="btn btn-big">Try it as a lecturer</button>
-      <p class="fine">No sign-up and no email. Your demo class is deleted after 48 hours.</p>
+  return layout({ ...ctx, title: 'Try Kwaai', path: '/demo', description: 'A demo of Kwaai with made-up data: course ratings and a semester planner for students, tut registers and DP tracking for lecturers.' }, html`
+  <section class="hero demo-hero">
+    <div class="hero-main">
+      <p class="eyebrow"><b>Demo</b> · made-up data</p>
+      <h1>Find out if a course is <em class="hl">kwaai</em> before you register.</h1>
+      <p class="lede">A student hub for UCT, built by two UCT students, Ubayd Hattas and Jaswin Chinthala: course ratings, workload scores and tips from students who took a course, and a planner that checks your semester against the handbook.</p>
+    </div>
+    <aside class="card demo-note">
+      <p><strong>Everything here is made up:</strong> the courses, the lecturers, the students and the reviews. Nothing you do reaches a real person.</p>
+      <p class="fine">Kwaai isn't run by or affiliated with UCT, and it hasn't launched yet.</p>
+    </aside>
+  </section>
+  <h2 class="label">Pick a side to try</h2>
+  <section class="paths" aria-label="Start the demo">
+    <form method="post" action="/demo/student" class="card path">
+      <span class="label">For students</span>
+      <h2>Try it as a student</h2>
+      <p>Browse ratings and tips, rate a course, plan a semester with clash and prerequisite checks, and start the study timer.</p>
+      <button class="btn btn-big">Start as a student</button>
     </form>
-  </section>`);
+    <form method="post" action="/demo/start" class="card path">
+      <span class="label">For lecturers</span>
+      <h2>Try it as a lecturer</h2>
+      <p>Get a class of 14 made-up students with six weeks of tutorial registers. Take a register, see who might lose DP and ask the class a question.</p>
+      <button class="btn btn-big btn-outline">Start as a lecturer</button>
+    </form>
+  </section>
+  <p class="fine">No sign-up and no email. Your demo account is deleted after 48 hours.</p>`);
 }
 
 // plain wording and no emoji: lecturers reach these pages too (docs/ux-plan.md section 5); callers' emoji fields are ignored
