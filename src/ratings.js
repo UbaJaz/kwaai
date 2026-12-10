@@ -65,7 +65,7 @@ function parseReviewForm(form, { currentYear = new Date().getFullYear() } = {}) 
 
 // Validates the quick kwaai-or-nah vote. Returns { verdict } or { error }.
 function parseVerdictForm(form, { currentYear = new Date().getFullYear() } = {}) {
-  if (form.lekker !== '1' && form.lekker !== '0') return { error: 'Pick lekker or nah.' };
+  if (form.lekker !== '1' && form.lekker !== '0') return { error: 'Pick kwaai or nah.' };
   const year = Number(form.year);
   if (!Number.isInteger(year) || year < currentYear - 6 || year > currentYear) return { error: 'Pick the year you took the course.' };
   const tip = String(form.tip ?? '').trim().replace(/\s+/g, ' ');

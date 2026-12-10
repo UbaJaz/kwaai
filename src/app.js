@@ -1369,7 +1369,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
       .run(c.code, req.user.id, verdict.year, verdict.lekker, verdict.tip, status, stuck ? old.flags : screen.reasons.join('|'));
     if (!stuck) q(`DELETE FROM verdict_reports WHERE verdict_id = (SELECT id FROM verdicts WHERE course = ? AND user_id = ?)`).run(c.code, req.user.id);
     flashRedirect(res, back, status === 'held' ? 'info' : 'ok',
-      status === 'held' ? 'Thanks! Your vote counts once a moderator has checked your tip.' : `Thanks! You voted ${verdict.lekker ? 'lekker 🤙' : 'nah 👎'}.`);
+      status === 'held' ? 'Thanks! Your vote counts once a moderator has checked your tip.' : `Thanks! You voted ${verdict.lekker ? 'kwaai 🤙' : 'nah 👎'}.`);
   });
 
   app.post('/verdicts/:id/delete', requireUser, (req, res) => {
