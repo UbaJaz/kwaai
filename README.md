@@ -2,6 +2,8 @@
 
 **Find out if a course is kwaai before you register.** Unofficial course ratings, workload scores and tips from South African university students, starting at UCT.
 
+[![CI](https://github.com/UbaJaz/kwaai/actions/workflows/ci.yml/badge.svg)](https://github.com/UbaJaz/kwaai/actions/workflows/ci.yml) · Node 22 + Express 5 · SQLite (`node:sqlite`) · server-rendered HTML, no front-end framework · installable PWA
+
 Not affiliated with any university. "Kwaai" is South African slang that means both "cool" and "strict", which covers a great course and a brutal exam. The brand avoids "RateMyProfessor" (a US trademark) and never uses a university's name, crest or logo as part of it.
 
 ## Try it
@@ -23,13 +25,6 @@ DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 Without `DEMO_MODE`, `npm start` runs the full site with all 3,160 UCT courses and sample reviews marked **Sample**.
 
 Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claude Code) as a pair programmer.
-
-## Brand
-
-- **Colours:** ink `#151d2b`, lime `#c8f169` (only ever a fill behind ink text), paper `#f7f7f2`. Defined at the top of `public/style.css`.
-- **Type:** Bricolage Grotesque for headings, Inter for everything else.
-- **Logo:** `public/kwaai-icon.svg`; the wordmark is live text, lowercase `kwaai`.
-- **Universities:** each one gets an accent colour in `src/universities.js`, used only for the band under the header, the university picker, labels and course codes. The Kwaai colours never change. Accents are our own picks, not official brand values, and a test checks they're dark enough to read.
 
 ## What it does
 
@@ -59,6 +54,13 @@ Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claud
 - **Installable:** a web app manifest and service worker (`public/sw.js`) let students add Kwaai to their home screen. Today, the week, the year and Marks work offline. Sign-in, account and moderation pages are never cached.
 - **Your data, your call:** `/account` lists your reviews and lets you delete any of them or your whole account. `/privacy` is a POPIA notice and `/terms` the terms of use.
 - **Hardening:** CSRF tokens on every form, a strict Content-Security-Policy and other security headers, per-IP rate limits (sign-in, reviews, reports, takedowns, suggestions), at most 3 sign-in emails per address per 15 minutes, and sign-in links built from `BASE_URL`, never the request's Host header.
+
+## Brand
+
+- **Colours:** ink `#151d2b`, lime `#c8f169` (only ever a fill behind ink text), paper `#f7f7f2`. Defined at the top of `public/style.css`.
+- **Type:** Bricolage Grotesque for headings, Inter for everything else.
+- **Logo:** `public/kwaai-icon.svg`; the wordmark is live text, lowercase `kwaai`.
+- **Universities:** each one gets an accent colour in `src/universities.js`, used only for the band under the header, the university picker, labels and course codes. The Kwaai colours never change. Accents are our own picks, not official brand values, and a test checks they're dark enough to read.
 
 ## Data
 
