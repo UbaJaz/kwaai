@@ -6,7 +6,7 @@ Not affiliated with any university. "Kwaai" is South African slang that means bo
 
 ## Try it
 
-**Demo: [kwaai.onrender.com](https://kwaai.onrender.com)**, with made-up courses, lecturers and students. Tap **Start as a student** to rate a course, plan a semester and time your study, or **Start as a lecturer** to take a tut register and see who might lose DP. No sign-up; each demo account is deleted after 48 hours. The free host sleeps when idle, so the first visit can take about a minute to load.
+**Demo: [kwaai-demo.onrender.com](https://kwaai-demo.onrender.com)**, with made-up courses, lecturers and students. Tap **Start as a student** to rate a course, plan a semester and time your study, or **Start as a lecturer** to take a tut register and see who might lose DP. No sign-up; each demo account is deleted after 48 hours. The free host sleeps when idle, so the first visit can take about a minute to load.
 
 | Student hub | Semester planner | Lecturer class |
 |---|---|---|
