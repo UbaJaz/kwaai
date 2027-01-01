@@ -2294,8 +2294,72 @@ test('test tools: only for the admin, only with TEST_TOOLS, and each one writes 
   }
 });
 
+// Fixes today's date for one test (the server runs in this process, so it sees it too): a study season needs a few
+// days behind it, and there is no semester to show in January.
+const inMarch = (t) => t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-03-10T10:00:00Z') });
+
 // A fresh server and database for one test, with the admin set up and signed in. The shared server is used by every
 // test, so its per-address sign-in limit runs out; these start clean.
+const fullReview = (yearsAgo, body = '') => ({ lecturer_id: 'none', year: String(new Date().getFullYear() - yearsAgo), teaching: 4, engagement: 4, exams: 4, support: 4, difficulty: 3, workload: 3, body, agree: '1' });
+
+test('a removed review cannot be deleted, or dodged by posting for another year', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const author = newBrowser();
+  await author.signIn('rmv001@myuct.ac.za');
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'First go'));
+  const { id } = sdb.prepare(`SELECT id FROM reviews`).get();
+  await admin.post(`/mod/reviews/${id}/remove`, {});
+  assert.doesNotMatch(await author.text('/account'), new RegExp(`/reviews/${id}/delete`), 'no Delete button that would be refused');
+  await author.post(`/reviews/${id}/delete`, {});
+  assert.equal(sdb.prepare('SELECT status FROM reviews WHERE id = ?').get(id)?.status, 'removed');
+  await author.post('/courses/MEC2047F/review', fullReview(1, 'First go'));
+  const again = sdb.prepare('SELECT status, flags FROM reviews WHERE id != ?').get(id);
+  assert.equal(again.status, 'held');
+  assert.match(again.flags, /Author had a review removed on this course/);
+  const other = newBrowser();
+  await other.signIn('rmv002@myuct.ac.za');
+  await other.post('/courses/MEC2047F/review', fullReview(0, 'Someone else'));
+  assert.match(await newBrowser().text('/courses/MEC2047F'), /1 review\b/, 'other students are published as usual');
+  assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM reviews WHERE status = 'published'`).get().n, 1);
+}));
+
+test('a new review never inherits the approval of a deleted one', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const author = newBrowser();
+  await author.signIn('reu001@myuct.ac.za');
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'he is an idiot honestly'));
+  const first = sdb.prepare(`SELECT id FROM reviews WHERE status = 'held'`).get().id;
+  await admin.post(`/mod/reviews/${first}/approve`, {});
+  await author.post(`/reviews/${first}/delete`, {});
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'Second go'));
+  const { id } = sdb.prepare('SELECT id FROM reviews').get();
+  assert.notEqual(id, first);
+  const reader = newBrowser();
+  await reader.signIn('reu002@myuct.ac.za');
+  await reader.post(`/reviews/${id}/report`, { reason: 'defamation' });
+  assert.equal(sdb.prepare('SELECT status FROM reviews WHERE id = ?').get(id).status, 'held');
+}));
+
+test('the comment and ranking thresholds count students, not reviews', () => withAdminServer({}, async ({ browser: newBrowser }) => {
+  const student = async (n, code, reviews) => {
+    const b = newBrowser();
+    await b.signIn(`cnt00${n}@myuct.ac.za`);
+    for (const r of reviews) assert.equal((await b.post(`/courses/${code}/review`, r)).status, 303);
+  };
+  await student(1, 'MEC2047F', [fullReview(0, 'Only comment here')]);
+  await student(2, 'MEC2047F', [0, 1, 2, 3].map((y) => fullReview(y)));
+  const anon = newBrowser();
+  let page = await anon.text('/courses/MEC2047F');
+  assert.doesNotMatch(page, /Only comment here/);
+  assert.match(page, /2 reviewers so far.*3 more reviewers to go/);
+  for (const n of [3, 4, 5]) await student(n, 'MEC2047F', [fullReview(0)]);
+  assert.match(await anon.text('/courses/MEC2047F'), /Only comment here/);
+
+  await student(6, 'MAM1031F', [0, 1, 2].map((y) => fullReview(y)));
+  for (const n of [7, 8, 9]) await student(n, 'STA1006S', [fullReview(0)]);
+  const ranks = await anon.text('/rankings?cat=best');
+  assert.match(ranks, /STA1006S/);
+  assert.doesNotMatch(ranks, /MAM1031F/);
+}));
+
 async function withAdminServer(options, fn) {
   const sdb = openDb(':memory:');
   seed(sdb, { samples: false });
@@ -3366,7 +3430,8 @@ test('the rank tool is not there without TEST_TOOLS', () => withAdminServer({}, 
   assert.equal((await admin.post('/admin/tools/rank', { step: '6' })).status, 404);
 }));
 
-test('the rank page: all time, this season, last season, and the ladder with what each tier unlocks', () => withAdminServer({}, async ({ db, browser }) => {
+test('the rank page: all time, this season, last season, and the ladder with what each tier unlocks', (t) => withAdminServer({}, async ({ db, browser }) => {
+  inMarch(t);
   const s = browser();
   assert.match((await s.get('/study/rank')).headers.get('location'), /^\/login/, 'signed out: sign in first');
   await s.signIn('rankpage001@myuct.ac.za');
@@ -3516,7 +3581,8 @@ test('weekly quests on Study, Today and the rank page: progress, news once, the 
   assert.equal((page.match(/<li class="quest is-done"/g) || []).length, 3, 'all three done');
 }));
 
-test('the rank card: the rank, season, streak and quests, and a name only if the student chose one', () => withAdminServer({}, async ({ db, browser }) => {
+test('the rank card: the rank, season, streak and quests, and a name only if the student chose one', (t) => withAdminServer({}, async ({ db, browser }) => {
+  inMarch(t);
   const s = browser();
   assert.match((await s.get('/study/rank/card')).headers.get('location'), /^\/login/);
   await s.signIn('card001@myuct.ac.za');

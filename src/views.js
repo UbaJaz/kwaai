@@ -308,7 +308,7 @@ function gateNotice(ctx, hidden) {
 }
 
 function rankList(rows, toned = true) {
-  if (!rows.length) return html`<p class="empty">Not enough reviews yet. Things need at least ${MIN_FOR_RANKING} reviews to be ranked.</p>`;
+  if (!rows.length) return html`<p class="empty">Not enough reviews yet. Things need reviews from at least ${MIN_FOR_RANKING} students to be ranked.</p>`;
   return html`<ol class="rank-list">
     ${rows.map((r, i) => html`<li>
       <span class="rank-pos">${i + 1}</span>
@@ -862,7 +862,7 @@ function course(ctx, { c, stats, offerings, reviews, topTags, myHeld, votes, tip
       ${courseWeek(ctx, c, facts, weekTopics, officialDates)}
       <h2 class="section-title">Reviews</h2>
       ${reviews.length ? cards.map(({ r, hideBody }) => reviewCard(r, { ...ctx, hideBody }))
-        : stats.n ? closedNote(stats.n, commentsFrom, 'review')
+        : stats.n ? closedNote(stats.reviewers, commentsFrom, 'reviewer')
           : html`<p class="empty">Nothing here yet. Took ${c.code}? Tell the next class what it's really like.</p>`}
     </div>
   </section>`);
@@ -978,7 +978,7 @@ function lecturer(ctx, { l, stats, courses: taught, reviews, locked, commentsFro
       ${gateNotice(ctx, cards.filter((x) => x.hideBody).length)}
       <h2 class="section-title">Reviews</h2>
       ${reviews.length ? cards.map(({ r, hideBody }) => reviewCard(r, { ...ctx, lecturerLink: false, courseLink: true, hideBody })) : stats.n ? '' : html`<p class="empty">No reviews yet.</p>`}
-      ${stats.n > reviews.length ? html`<p class="meta">${plural(stats.n - reviews.length, 'review')} from courses with fewer than ${commentsFrom} reviews ${stats.n - reviews.length === 1 ? 'counts' : 'count'} in the scores above, but ${stats.n - reviews.length === 1 ? 'isn\'t' : 'aren\'t'} shown, so nobody in a small class can tell who wrote what.</p>` : ''}
+      ${stats.n > reviews.length ? html`<p class="meta">${plural(stats.n - reviews.length, 'review')} from courses with fewer than ${commentsFrom} reviewers ${stats.n - reviews.length === 1 ? 'counts' : 'count'} in the scores above, but ${stats.n - reviews.length === 1 ? 'isn\'t' : 'aren\'t'} shown, so nobody in a small class can tell who wrote what.</p>` : ''}
     </div>
   </section>`);
 }
@@ -990,7 +990,7 @@ function rankings(ctx, { rows, depts, dept, rank }) {
   };
   return layout({ ...ctx, title: 'Course rankings' }, html`
   <h1 class="page-title">Course rankings</h1>
-  <p class="lede small">Only courses with at least ${MIN_FOR_RANKING} reviews are ranked, so a single review cannot decide a ranking. Lecturers are never ranked.</p>
+  <p class="lede small">Only courses reviewed by at least ${MIN_FOR_RANKING} students are ranked, so a single review cannot decide a ranking. Lecturers are never ranked.</p>
   <div class="chips">${RANKINGS.map((r) => html`<a class="chip ${r.key === rank.key ? 'on' : ''}" href="${link({ cat: r.key })}">${r.label}</a>`)}</div>
   <form class="dept-filter" action="/rankings">
     <input type="hidden" name="cat" value="${rank.key}">
@@ -2590,7 +2590,7 @@ function privacy(ctx) {
 
   <h2>Your rights</h2>
   <ul>
-    <li>See or delete your reviews, download everything we hold about you, or delete your whole account, at <a href="/account">My reviews</a>.</li>
+    <li>See or delete your reviews (one a moderator removed goes only with your account, or after 12 months), download everything we hold about you, or delete your whole account, at <a href="/account">My reviews</a>.</li>
     <li>Ask what information we hold about you, ask for corrections, or object to processing, via ${contact}.</li>
     <li>Lecturers can object to a review through the <a href="/takedown">removal request form</a>.</li>
     <li>If a lecturer put you on a class list and you don't use Kwaai, you can still ask us what we hold about you, or ask for a correction, via ${contact}.</li>
@@ -2608,7 +2608,7 @@ function terms(ctx) {
     <li><strong>Unofficial.</strong> Kwaai is an independent student project. It is not affiliated with, endorsed by or run by any university, including the University of Cape Town. Course information comes from UCT's public handbooks and may be out of date.</li>
     <li><strong>Who can sign in.</strong> Students need a current @myuct.ac.za email; only students can post reviews and votes. UCT staff sign in with a @uct.ac.za email to read reviews and run classes. One account per person. Don't share your sign-in link or code.</li>
     <li><strong>Your reviews.</strong> You're responsible for what you post. It must be your honest opinion of a course you took, and it must follow the <a href="/rules">house rules</a>. Don't post allegations, private information, or anything defamatory, discriminatory or harassing.</li>
-    <li><strong>Permission to show your review.</strong> By posting, you let Kwaai display your review on this site. You can delete it at any time.</li>
+    <li><strong>Permission to show your review.</strong> By posting, you let Kwaai display your review on this site. You can delete it at any time, unless a moderator has already removed it.</li>
     <li><strong>Moderation.</strong> We may hide or remove any review, and suspend any account, that breaks these terms or the house rules, or that we reasonably think could harm someone. Reviews may be hidden while a report or removal request is looked at.</li>
     <li><strong>Classes (for staff).</strong> Only create a class for a course you teach, and only add tutors who teach it. Use class lists, attendance, progress and downloads only to teach and administer that course, keep downloaded files safe, and follow UCT's rules on student information. Don't add anyone to a class list who isn't in the class. We may delete a class that breaks these terms.</li>
     <li><strong>Classes (for students).</strong> Check in only for yourself, at sessions you attend. Checking in for someone else, or sharing the QR code with people who aren't there, is against these terms and the lecturer will see it on the register. If you're a class rep, post only accurate announcements and dates about that class.</li>
@@ -2640,7 +2640,7 @@ function account(ctx, { reviews, verdicts }) {
   ${reviews.length ? html`<div class="my-reviews">${reviews.map((r) => html`<div class="card mod-item">
     <div class="mod-meta"><a href="/courses/${r.course}"><span class="code">${r.course}</span></a> · ${r.lecturer_name || 'Lecturer not listed'} · ${r.year} · <span class="status ${label[r.status][1]}">${label[r.status][0]}</span></div>
     <p>${chip(r.overall)} ${r.body ? html`“${r.body}”` : html`<span class="muted">(rating only)</span>`}</p>
-    <form method="post" action="/reviews/${r.id}/delete" class="inline" data-confirm="Delete this review? This can't be undone."><button class="btn btn-small btn-quiet">Delete</button></form>
+    ${r.status === 'removed' ? html`<p class="meta">It can't be deleted on its own. It goes with your account, or after 12 months.</p>` : html`<form method="post" action="/reviews/${r.id}/delete" class="inline" data-confirm="Delete this review? This can't be undone."><button class="btn btn-small btn-quiet">Delete</button></form>`}
   </div>`)}</div>` : html`<p class="empty">You haven't reviewed anything yet. <a href="/courses">Find a course</a>.</p>`}
 
   <h2 class="section-title">Delete my account</h2>

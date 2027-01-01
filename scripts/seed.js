@@ -159,7 +159,7 @@ function addSamples(db) {
       const mood = r.overall >= 4 ? 'good' : r.overall >= 3 ? 'mid' : 'low';
       const tags = [...new Set([pick(TAG_POOL[mood]), pick(TAG_POOL[mood])])].slice(0, 1 + Math.floor(rand() * 2));
       const took = year - Math.floor(rand() * 2);
-      const start = Date.UTC(took, 4, 1); // posted some time after the course started
+      const start = Math.min(Date.UTC(took, 4, 1), Date.now()); // posted some time after the course started, never in the future
       const created = new Date(start + rand() * (Date.now() - start)).toISOString().slice(0, 19).replace('T', ' ');
       addReview.run(code, rand() < 0.8 ? main : other, took, r.teaching, r.engagement, r.exams, r.support, r.difficulty, r.workload,
         r.overall, tags.join('|'), rand() < 0.75 ? pick(BODIES[mood]) : '', created);

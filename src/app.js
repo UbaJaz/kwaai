@@ -31,7 +31,8 @@ const parseFlash = (v) => { try { return v ? JSON.parse(decodeURIComponent(v)) :
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 const STATS = `COUNT(*) AS n, AVG(overall) AS overall, AVG(teaching) AS teaching, AVG(engagement) AS engagement,
-  AVG(exams) AS exams, AVG(support) AS support, AVG(difficulty) AS difficulty, AVG(workload) AS workload, MAX(is_sample) AS has_sample`;
+  AVG(exams) AS exams, AVG(support) AS support, AVG(difficulty) AS difficulty, AVG(workload) AS workload, MAX(is_sample) AS has_sample,
+  COUNT(DISTINCT IFNULL(user_id, -id)) AS reviewers`; // students, for the thresholds: one may post several, and samples have no user
 const REVIEW_COLS = `r.*, l.name AS lecturer_name`;
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
@@ -96,7 +97,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
   // sample reviews only come from the seed, which runs before the app starts, so checking once is enough
   const hasSamples = !!q('SELECT 1 FROM reviews WHERE is_sample = 1 LIMIT 1').get();
   // Courses whose written comments and tips may show (see COMMENTS_FROM): goes after "course IN".
-  const OPEN_REVIEWS = `(SELECT course FROM reviews WHERE status = 'published' GROUP BY course HAVING COUNT(*) >= ${Number(commentsFrom)})`;
+  const OPEN_REVIEWS = `(SELECT course FROM reviews WHERE status = 'published' GROUP BY course HAVING COUNT(DISTINCT IFNULL(user_id, -id)) >= ${Number(commentsFrom)})`;
   const OPEN_TIPS = `(SELECT course FROM verdicts WHERE status = 'published' AND tip != '' GROUP BY course HAVING COUNT(*) >= ${Number(commentsFrom)})`;
   const depts = () => q(`SELECT d.code, d.name, COUNT(c.code) AS courses FROM departments d JOIN courses c ON c.dept = d.code GROUP BY d.code ORDER BY d.name`).all();
 
@@ -200,7 +201,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     return q(`SELECT c.code, c.title, MAX(r.is_sample) AS is_sample, d.name AS dept_name, COUNT(*) AS n, AVG(r.${rank.column}) AS score FROM reviews r
       JOIN courses c ON c.code = r.course JOIN departments d ON d.code = c.dept
       WHERE r.status = 'published' ${dept ? 'AND c.dept = ?' : ''}
-      GROUP BY c.code HAVING n >= ${MIN_FOR_RANKING} ORDER BY score ${rank.order}, n DESC LIMIT ${limit}`).all(...(dept ? [dept] : []));
+      GROUP BY c.code HAVING COUNT(DISTINCT IFNULL(r.user_id, -r.id)) >= ${MIN_FOR_RANKING} ORDER BY score ${rank.order}, n DESC LIMIT ${limit}`).all(...(dept ? [dept] : []));
   }
 
   // ---- the lecturer demo (DEMO_MODE=1, docs/lecturer-demo.md) ----
@@ -340,8 +341,8 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const votes = verdictStats(c.code);
     const tipCount = q(`SELECT COUNT(*) AS n FROM verdicts WHERE course = ? AND status = 'published' AND tip != ''`).get(c.code).n;
     const tips = tipCount >= commentsFrom ? q(`SELECT id, year, lekker, tip, created_at FROM verdicts WHERE course = ? AND status = 'published' AND tip != '' ORDER BY created_at DESC, id DESC LIMIT 30`).all(c.code) : [];
-    // below commentsFrom reviews the scores count, but comments and who taught which year would point at the writer
-    const open = stats.n >= commentsFrom;
+    // below commentsFrom reviewers the scores count, but comments and who taught which year would point at the writer
+    const open = stats.reviewers >= commentsFrom;
     const myVerdict = req.user && q(`SELECT * FROM verdicts WHERE course = ? AND user_id = ?`).get(c.code, req.user.id);
     // the convener is the handbook's link between a person and this course; the rest of the department's teaching
     // staff are listed as "in the department", never as teaching this course
@@ -1344,11 +1345,15 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     }
     const screen = screenComment(review.body);
     if (screen.action === 'reject') return fail(`Your comment can't be posted as written: ${screen.reasons.join(', ').toLowerCase()}. Please remove it and try again.`);
-    const status = screen.action === 'hold' ? 'held' : 'published';
+    // posting the same words under another year or lecturer must not get round a removal
+    const again = q(`SELECT 1 FROM reviews WHERE course = ? AND user_id = ? AND status = 'removed'`).get(c.code, req.user.id);
+    const status = again || screen.action === 'hold' ? 'held' : 'published';
+    const flags = [...screen.reasons, ...(again ? ['Author had a review removed on this course'] : [])].join('|');
     try {
-      q(`INSERT INTO reviews (course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(c.code, lecturerId, review.year, req.user.id, review.teaching, review.engagement, review.exams,
-        review.support, review.difficulty, review.workload, review.overall, review.tags, review.body, status, screen.reasons.join('|'));
+      // SQLite reuses a deleted newest id, and mod_log approvals are looked up by id: never reuse a logged one
+      q(`INSERT INTO reviews (id, course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
+         VALUES ((SELECT IFNULL(MAX(n), 0) + 1 FROM (SELECT MAX(id) AS n FROM reviews UNION ALL SELECT MAX(review_id) FROM mod_log)), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(c.code, lecturerId, review.year, req.user.id, review.teaching, review.engagement, review.exams,
+        review.support, review.difficulty, review.workload, review.overall, review.tags, review.body, status, flags);
     } catch (e) {
       if (/UNIQUE/.test(e.message)) return fail("You've already reviewed this lecturer for that year. Delete your old review first if you want to redo it.");
       throw e;
@@ -1433,6 +1438,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
   app.post('/reviews/:id/delete', requireUser, (req, res) => {
     const r = q(`SELECT * FROM reviews WHERE id = ? AND user_id = ?`).get(Number(req.params.id) || 0, req.user.id);
     if (!r) return res.status(404).page((notFound(req)));
+    if (r.status === 'removed') return flashRedirect(res, `/courses/${r.course}`, 'error', "A moderator removed this review, so it can't be deleted or posted again. Deleting your account erases it.");
     q(`DELETE FROM reports WHERE review_id = ?`).run(r.id);
     q(`UPDATE takedowns SET review_id = NULL WHERE review_id = ?`).run(r.id);
     q(`DELETE FROM reviews WHERE id = ?`).run(r.id);

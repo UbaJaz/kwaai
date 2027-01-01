@@ -18,7 +18,7 @@ To run it on your own machine (Node 22.13 or later):
 
 ```sh
 npm install
-npm test                      # 183 tests
+npm test                      # 186 tests
 DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 ```
 
@@ -30,8 +30,8 @@ Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claud
 
 - **Courses first.** Each review is for one *(course, lecturer, year)*, because big courses rotate lecturers.
 - **Structured ratings.** Four sliders (teaching, fun & interactive, exam fairness, approachable) make up the star score. Exam difficulty and workload are shown separately, because hard isn't the same as bad. Reviewers add up to 3 tags and an optional comment of 280 characters or less.
-- **Small classes stay anonymous.** A course's written comments, tips and per-lecturer table show only once it has 5 reviews (5 tips for tips). Before that its scores still count. The number is `COMMENTS_FROM` in `src/ratings.js`.
-- **Course rankings** per department and category: highest rated, most engaging, hardest exams, fairest exams, heaviest workload, lowest rated. A course needs at least 3 reviews to be ranked. Lecturers are never ranked, and lecturer pages send `X-Robots-Tag: noindex` so search engines leave them out.
+- **Small classes stay anonymous.** A course's written comments, tips and per-lecturer table show only once 5 different students have reviewed it (5 tips for tips). Before that its scores still count. The number is `COMMENTS_FROM` in `src/ratings.js`.
+- **Course rankings** per department and category: highest rated, most engaging, hardest exams, fairest exams, heaviest workload, lowest rated. A course needs reviews from at least 3 students to be ranked. Lecturers are never ranked, and lecturer pages send `X-Robots-Tag: noindex` so search engines leave them out.
 - **UCT-only sign-in** with no passwords: we email a 6-digit code and a link to an `@myuct.ac.za` address, and either one works once within 15 minutes. Opening the link shows a **Sign in** button rather than signing in straight away, because Microsoft 365 (which runs myuct mail) opens links to scan them. Five wrong codes and the code stops working. Reviews never show who wrote them.
 - **Moderation built in:**
   - Comments are screened. Contact details and links are rejected. Possible allegations, insults, and remarks about appearance or identity are *held* for a moderator.
@@ -52,7 +52,7 @@ Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claud
 - **Time it takes:** course pages show the median weekly hours of students who time the course (each counted from their first session, at least two weeks in, over the last 16 weeks), once 5 students qualify, next to the hours its credits suggest.
 - **Recap and Wrapped:** `/study` shows last week (Monday to Sunday) against the week before, the top course, best day and leaderboard ranks. `/study/wrapped` puts a semester on one 9:16 card (hours, days, longest streak, top courses, ranks) for a story screenshot, with the phone's share sheet where there is one.
 - **Installable:** a web app manifest and service worker (`public/sw.js`) let students add Kwaai to their home screen. Today, the week, the year and Marks work offline. Sign-in, account and moderation pages are never cached.
-- **Your data, your call:** `/account` lists your reviews and lets you delete any of them or your whole account. `/privacy` is a POPIA notice and `/terms` the terms of use.
+- **Your data, your call:** `/account` lists your reviews and lets you delete any of them (except one a moderator removed) or your whole account. `/privacy` is a POPIA notice and `/terms` the terms of use.
 - **Hardening:** CSRF tokens on every form, a strict Content-Security-Policy and other security headers, per-IP rate limits (sign-in, reviews, reports, takedowns, suggestions), at most 3 sign-in emails per address per 15 minutes, and sign-in links built from `BASE_URL`, never the request's Host header.
 
 ## Brand
@@ -209,6 +209,31 @@ In production the server backs itself up: once an hour it checks `BACKUP_DIR` (`
 
 These copies sit on the same volume as the database, so they don't survive losing the volume. Keep a copy off the server too, and keep any off-server copies and volume snapshots for 30 days or less. Thirty copies of today's 4 MB database fit easily on the 1 GB volume.
 
+#### Putting a backup back
+
+Never copy a backup straight over `lekker.db`. SQLite keeps recent changes in `lekker.db-wal` next to it, and that old file then mixes into the backup or corrupts it. Move all the old files away first. On Fly, with the machine running:
+
+```bash
+fly ssh console
+# now on the server
+cd /data
+ls -t backups                      # newest first; pick one
+mkdir before-restore
+mv lekker.db* before-restore/      # moves lekker.db, -wal and -shm
+cp backups/<file> lekker.db
+exit
+# back on your laptop
+fly apps restart <app name from fly.toml>
+```
+
+Visitors may see errors between the `mv` and the restart. On a laptop or another host, stop the app first, then do the same moves in the folder that holds the database.
+
+Afterwards:
+
+- Check that the site opens and the newest reviews look right.
+- Everything since that backup is undone. Accounts and reviews that students deleted are back, and so are reviews a moderator removed and people they banned. Go through them and delete, remove or ban again.
+- Delete `before-restore` once you're sure, and within 30 days: it holds data the privacy notice promises to delete.
+
 ### Housekeeping the server does itself
 
 Every hour it deletes expired sign-in links and sessions, plus moderator-removed reviews, handled takedown requests, closed lecturer suggestions, moderation-log entries and unused calendar links older than 12 months, and lecturers' pasted class lists 30 days after the class's year ends, as the privacy notice promises. In production it also makes the daily backup.
@@ -257,4 +282,4 @@ Slip the whole table if the lawyer's answer is late: don't launch Classes withou
 - [ ] **Check rate limits see real IPs** (after the admin password is set): on your phone on mobile data, try a wrong admin password 6 times until it says to wait. Then open `/admin/login` on your laptop on Wi-Fi and sign in. If the laptop is blocked too, `TRUST_PROXY` is wrong: don't launch.
 - [ ] **Moderators:** check `/mod` daily, so removal requests get handled within the 48 hours the rules promise.
 - [ ] **Decide the review-anonymity wording.** `/privacy` now says plainly that the database links each review to an account (we can see it; nobody else can). If you want the stronger promise (the database can't link them), that's a schema change to do before launch, not after, then update `/privacy#anonymity`.
-- [ ] **Try a restore once:** download a backup, copy it (dev mode adds sample data to the file it opens), run `DB_FILE=<the copy> npm start` on your laptop, and check the reviews and classes are there.
+- [ ] **Try a restore once:** download a backup, copy it (dev mode adds sample data to the file it opens), run `DB_FILE=<the copy> npm start` on your laptop, and check the reviews and classes are there. Then practise [putting a backup back](#putting-a-backup-back) on Fly, before students use the site.
