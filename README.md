@@ -18,7 +18,7 @@ To run it on your own machine (Node 22.13 or later):
 
 ```sh
 npm install
-npm test                      # 185 tests
+npm test                      # 186 tests
 DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 ```
 
@@ -30,8 +30,8 @@ Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claud
 
 - **Courses first.** Each review is for one *(course, lecturer, year)*, because big courses rotate lecturers.
 - **Structured ratings.** Four sliders (teaching, fun & interactive, exam fairness, approachable) make up the star score. Exam difficulty and workload are shown separately, because hard isn't the same as bad. Reviewers add up to 3 tags and an optional comment of 280 characters or less.
-- **Small classes stay anonymous.** A course's written comments, tips and per-lecturer table show only once it has 5 reviews (5 tips for tips). Before that its scores still count. The number is `COMMENTS_FROM` in `src/ratings.js`.
-- **Course rankings** per department and category: highest rated, most engaging, hardest exams, fairest exams, heaviest workload, lowest rated. A course needs at least 3 reviews to be ranked. Lecturers are never ranked, and lecturer pages send `X-Robots-Tag: noindex` so search engines leave them out.
+- **Small classes stay anonymous.** A course's written comments, tips and per-lecturer table show only once 5 different students have reviewed it (5 tips for tips). Before that its scores still count. The number is `COMMENTS_FROM` in `src/ratings.js`.
+- **Course rankings** per department and category: highest rated, most engaging, hardest exams, fairest exams, heaviest workload, lowest rated. A course needs reviews from at least 3 students to be ranked. Lecturers are never ranked, and lecturer pages send `X-Robots-Tag: noindex` so search engines leave them out.
 - **UCT-only sign-in** with no passwords: we email a 6-digit code and a link to an `@myuct.ac.za` address, and either one works once within 15 minutes. Opening the link shows a **Sign in** button rather than signing in straight away, because Microsoft 365 (which runs myuct mail) opens links to scan them. Five wrong codes and the code stops working. Reviews never show who wrote them.
 - **Moderation built in:**
   - Comments are screened. Contact details and links are rejected. Possible allegations, insults, and remarks about appearance or identity are *held* for a moderator.

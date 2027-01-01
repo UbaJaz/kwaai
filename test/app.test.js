@@ -2338,6 +2338,28 @@ test('a new review never inherits the approval of a deleted one', () => withAdmi
   assert.equal(sdb.prepare('SELECT status FROM reviews WHERE id = ?').get(id).status, 'held');
 }));
 
+test('the comment and ranking thresholds count students, not reviews', () => withAdminServer({}, async ({ browser: newBrowser }) => {
+  const student = async (n, code, reviews) => {
+    const b = newBrowser();
+    await b.signIn(`cnt00${n}@myuct.ac.za`);
+    for (const r of reviews) assert.equal((await b.post(`/courses/${code}/review`, r)).status, 303);
+  };
+  await student(1, 'MEC2047F', [fullReview(0, 'Only comment here')]);
+  await student(2, 'MEC2047F', [0, 1, 2, 3].map((y) => fullReview(y)));
+  const anon = newBrowser();
+  let page = await anon.text('/courses/MEC2047F');
+  assert.doesNotMatch(page, /Only comment here/);
+  assert.match(page, /2 reviewers so far.*3 more reviewers to go/);
+  for (const n of [3, 4, 5]) await student(n, 'MEC2047F', [fullReview(0)]);
+  assert.match(await anon.text('/courses/MEC2047F'), /Only comment here/);
+
+  await student(6, 'MAM1031F', [0, 1, 2].map((y) => fullReview(y)));
+  for (const n of [7, 8, 9]) await student(n, 'STA1006S', [fullReview(0)]);
+  const ranks = await anon.text('/rankings?cat=best');
+  assert.match(ranks, /STA1006S/);
+  assert.doesNotMatch(ranks, /MAM1031F/);
+}));
+
 async function withAdminServer(options, fn) {
   const sdb = openDb(':memory:');
   seed(sdb, { samples: false });

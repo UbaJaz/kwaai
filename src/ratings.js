@@ -19,13 +19,13 @@ const TAGS = [
 const MAX_TAGS = 3;
 const MAX_BODY = 280;
 const MAX_TIP = 140;
-// A lecturer or course needs this many reviews before it can appear in a ranking,
+// A lecturer or course needs reviews from this many students before it can appear in a ranking,
 // so one angry review can't put someone at the bottom of a list.
 const MIN_FOR_RANKING = 3;
 // Anyone can read this many written comments and tips per page. The rest open up once
 // you've voted on or reviewed one course yourself, so readers become contributors.
 const FREE_COMMENTS = 2;
-// Written comments, tips and the per-lecturer table show only once a course has this many published reviews (tips:
+// Written comments, tips and the per-lecturer table show only once a course has published reviews from this many students (tips:
 // this many tips). In a class of six, one comment can tell the lecturer who wrote it; the scores still count from the
 // first review.
 const COMMENTS_FROM = 5;

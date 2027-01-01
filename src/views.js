@@ -308,7 +308,7 @@ function gateNotice(ctx, hidden) {
 }
 
 function rankList(rows, toned = true) {
-  if (!rows.length) return html`<p class="empty">Not enough reviews yet. Things need at least ${MIN_FOR_RANKING} reviews to be ranked.</p>`;
+  if (!rows.length) return html`<p class="empty">Not enough reviews yet. Things need reviews from at least ${MIN_FOR_RANKING} students to be ranked.</p>`;
   return html`<ol class="rank-list">
     ${rows.map((r, i) => html`<li>
       <span class="rank-pos">${i + 1}</span>
@@ -862,7 +862,7 @@ function course(ctx, { c, stats, offerings, reviews, topTags, myHeld, votes, tip
       ${courseWeek(ctx, c, facts, weekTopics, officialDates)}
       <h2 class="section-title">Reviews</h2>
       ${reviews.length ? cards.map(({ r, hideBody }) => reviewCard(r, { ...ctx, hideBody }))
-        : stats.n ? closedNote(stats.n, commentsFrom, 'review')
+        : stats.n ? closedNote(stats.reviewers, commentsFrom, 'reviewer')
           : html`<p class="empty">Nothing here yet. Took ${c.code}? Tell the next class what it's really like.</p>`}
     </div>
   </section>`);
@@ -978,7 +978,7 @@ function lecturer(ctx, { l, stats, courses: taught, reviews, locked, commentsFro
       ${gateNotice(ctx, cards.filter((x) => x.hideBody).length)}
       <h2 class="section-title">Reviews</h2>
       ${reviews.length ? cards.map(({ r, hideBody }) => reviewCard(r, { ...ctx, lecturerLink: false, courseLink: true, hideBody })) : stats.n ? '' : html`<p class="empty">No reviews yet.</p>`}
-      ${stats.n > reviews.length ? html`<p class="meta">${plural(stats.n - reviews.length, 'review')} from courses with fewer than ${commentsFrom} reviews ${stats.n - reviews.length === 1 ? 'counts' : 'count'} in the scores above, but ${stats.n - reviews.length === 1 ? 'isn\'t' : 'aren\'t'} shown, so nobody in a small class can tell who wrote what.</p>` : ''}
+      ${stats.n > reviews.length ? html`<p class="meta">${plural(stats.n - reviews.length, 'review')} from courses with fewer than ${commentsFrom} reviewers ${stats.n - reviews.length === 1 ? 'counts' : 'count'} in the scores above, but ${stats.n - reviews.length === 1 ? 'isn\'t' : 'aren\'t'} shown, so nobody in a small class can tell who wrote what.</p>` : ''}
     </div>
   </section>`);
 }
@@ -990,7 +990,7 @@ function rankings(ctx, { rows, depts, dept, rank }) {
   };
   return layout({ ...ctx, title: 'Course rankings' }, html`
   <h1 class="page-title">Course rankings</h1>
-  <p class="lede small">Only courses with at least ${MIN_FOR_RANKING} reviews are ranked, so a single review cannot decide a ranking. Lecturers are never ranked.</p>
+  <p class="lede small">Only courses reviewed by at least ${MIN_FOR_RANKING} students are ranked, so a single review cannot decide a ranking. Lecturers are never ranked.</p>
   <div class="chips">${RANKINGS.map((r) => html`<a class="chip ${r.key === rank.key ? 'on' : ''}" href="${link({ cat: r.key })}">${r.label}</a>`)}</div>
   <form class="dept-filter" action="/rankings">
     <input type="hidden" name="cat" value="${rank.key}">

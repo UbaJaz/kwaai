@@ -31,7 +31,8 @@ const parseFlash = (v) => { try { return v ? JSON.parse(decodeURIComponent(v)) :
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 const STATS = `COUNT(*) AS n, AVG(overall) AS overall, AVG(teaching) AS teaching, AVG(engagement) AS engagement,
-  AVG(exams) AS exams, AVG(support) AS support, AVG(difficulty) AS difficulty, AVG(workload) AS workload, MAX(is_sample) AS has_sample`;
+  AVG(exams) AS exams, AVG(support) AS support, AVG(difficulty) AS difficulty, AVG(workload) AS workload, MAX(is_sample) AS has_sample,
+  COUNT(DISTINCT IFNULL(user_id, -id)) AS reviewers`; // students, for the thresholds: one may post several, and samples have no user
 const REVIEW_COLS = `r.*, l.name AS lecturer_name`;
 const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 
@@ -96,7 +97,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
   // sample reviews only come from the seed, which runs before the app starts, so checking once is enough
   const hasSamples = !!q('SELECT 1 FROM reviews WHERE is_sample = 1 LIMIT 1').get();
   // Courses whose written comments and tips may show (see COMMENTS_FROM): goes after "course IN".
-  const OPEN_REVIEWS = `(SELECT course FROM reviews WHERE status = 'published' GROUP BY course HAVING COUNT(*) >= ${Number(commentsFrom)})`;
+  const OPEN_REVIEWS = `(SELECT course FROM reviews WHERE status = 'published' GROUP BY course HAVING COUNT(DISTINCT IFNULL(user_id, -id)) >= ${Number(commentsFrom)})`;
   const OPEN_TIPS = `(SELECT course FROM verdicts WHERE status = 'published' AND tip != '' GROUP BY course HAVING COUNT(*) >= ${Number(commentsFrom)})`;
   const depts = () => q(`SELECT d.code, d.name, COUNT(c.code) AS courses FROM departments d JOIN courses c ON c.dept = d.code GROUP BY d.code ORDER BY d.name`).all();
 
@@ -200,7 +201,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     return q(`SELECT c.code, c.title, MAX(r.is_sample) AS is_sample, d.name AS dept_name, COUNT(*) AS n, AVG(r.${rank.column}) AS score FROM reviews r
       JOIN courses c ON c.code = r.course JOIN departments d ON d.code = c.dept
       WHERE r.status = 'published' ${dept ? 'AND c.dept = ?' : ''}
-      GROUP BY c.code HAVING n >= ${MIN_FOR_RANKING} ORDER BY score ${rank.order}, n DESC LIMIT ${limit}`).all(...(dept ? [dept] : []));
+      GROUP BY c.code HAVING COUNT(DISTINCT IFNULL(r.user_id, -r.id)) >= ${MIN_FOR_RANKING} ORDER BY score ${rank.order}, n DESC LIMIT ${limit}`).all(...(dept ? [dept] : []));
   }
 
   // ---- the lecturer demo (DEMO_MODE=1, docs/lecturer-demo.md) ----
@@ -340,8 +341,8 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const votes = verdictStats(c.code);
     const tipCount = q(`SELECT COUNT(*) AS n FROM verdicts WHERE course = ? AND status = 'published' AND tip != ''`).get(c.code).n;
     const tips = tipCount >= commentsFrom ? q(`SELECT id, year, lekker, tip, created_at FROM verdicts WHERE course = ? AND status = 'published' AND tip != '' ORDER BY created_at DESC, id DESC LIMIT 30`).all(c.code) : [];
-    // below commentsFrom reviews the scores count, but comments and who taught which year would point at the writer
-    const open = stats.n >= commentsFrom;
+    // below commentsFrom reviewers the scores count, but comments and who taught which year would point at the writer
+    const open = stats.reviewers >= commentsFrom;
     const myVerdict = req.user && q(`SELECT * FROM verdicts WHERE course = ? AND user_id = ?`).get(c.code, req.user.id);
     // the convener is the handbook's link between a person and this course; the rest of the department's teaching
     // staff are listed as "in the department", never as teaching this course
