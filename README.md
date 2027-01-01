@@ -18,7 +18,7 @@ To run it on your own machine (Node 22.13 or later):
 
 ```sh
 npm install
-npm test                      # 186 tests
+npm test                      # 187 tests
 DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 ```
 
@@ -236,7 +236,7 @@ Afterwards:
 
 ### Housekeeping the server does itself
 
-Every hour it deletes expired sign-in links and sessions, plus moderator-removed reviews, handled takedown requests, closed lecturer suggestions, moderation-log entries and unused calendar links older than 12 months, and lecturers' pasted class lists 30 days after the class's year ends, as the privacy notice promises. In production it also makes the daily backup.
+Every hour it deletes expired sign-in links and sessions, plus moderator-removed reviews, handled takedown requests, closed lecturer suggestions, moderation-log entries and unused calendar links older than 12 months, and lecturers' pasted class lists 30 days after the class's year ends, as the privacy notice promises. The codes that make a returning author's reviews wait for a moderator go after 12 months too. In production it also makes the daily backup.
 
 ### Abuse limits
 
