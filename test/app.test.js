@@ -2294,6 +2294,10 @@ test('test tools: only for the admin, only with TEST_TOOLS, and each one writes 
   }
 });
 
+// Fixes today's date for one test (the server runs in this process, so it sees it too): a study season needs a few
+// days behind it, and there is no semester to show in January.
+const inMarch = (t) => t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-03-10T10:00:00Z') });
+
 // A fresh server and database for one test, with the admin set up and signed in. The shared server is used by every
 // test, so its per-address sign-in limit runs out; these start clean.
 async function withAdminServer(options, fn) {
@@ -3366,7 +3370,8 @@ test('the rank tool is not there without TEST_TOOLS', () => withAdminServer({}, 
   assert.equal((await admin.post('/admin/tools/rank', { step: '6' })).status, 404);
 }));
 
-test('the rank page: all time, this season, last season, and the ladder with what each tier unlocks', () => withAdminServer({}, async ({ db, browser }) => {
+test('the rank page: all time, this season, last season, and the ladder with what each tier unlocks', (t) => withAdminServer({}, async ({ db, browser }) => {
+  inMarch(t);
   const s = browser();
   assert.match((await s.get('/study/rank')).headers.get('location'), /^\/login/, 'signed out: sign in first');
   await s.signIn('rankpage001@myuct.ac.za');
@@ -3516,7 +3521,8 @@ test('weekly quests on Study, Today and the rank page: progress, news once, the 
   assert.equal((page.match(/<li class="quest is-done"/g) || []).length, 3, 'all three done');
 }));
 
-test('the rank card: the rank, season, streak and quests, and a name only if the student chose one', () => withAdminServer({}, async ({ db, browser }) => {
+test('the rank card: the rank, season, streak and quests, and a name only if the student chose one', (t) => withAdminServer({}, async ({ db, browser }) => {
+  inMarch(t);
   const s = browser();
   assert.match((await s.get('/study/rank/card')).headers.get('location'), /^\/login/);
   await s.signIn('card001@myuct.ac.za');
