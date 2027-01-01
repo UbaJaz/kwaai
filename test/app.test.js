@@ -2349,6 +2349,35 @@ test('deleting a reported review does not get later ones round a moderator', () 
   }
 }));
 
+test('deleting the account and signing up again does not undo a removal', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const email = 'dla001@myuct.ac.za';
+  const author = newBrowser();
+  await author.signIn(email);
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'First go'));
+  await admin.post(`/mod/reviews/${sdb.prepare('SELECT id FROM reviews').get().id}/remove`, {});
+  await author.post('/account/delete', {});
+  const back = newBrowser();
+  await back.signIn(email);
+  const vote = async (tip) => {
+    await back.post('/courses/MEC2047F/verdict', { lekker: '1', year: String(new Date().getFullYear()), tip, agree: '1' });
+    return sdb.prepare('SELECT status FROM verdicts').get().status;
+  };
+  assert.equal(await vote('Start the project early'), 'held');
+  assert.equal(await vote(''), 'published');
+  await back.post('/courses/MEC2047F/review', fullReview(0));
+  await back.post('/courses/MAM1031F/review', fullReview(0));
+  const status = (course) => sdb.prepare('SELECT status FROM reviews WHERE course = ?').get(course).status;
+  assert.equal(status('MEC2047F'), 'held');
+  assert.equal(status('MAM1031F'), 'published');
+  const holds = sdb.prepare('SELECT * FROM review_holds').all();
+  assert.equal(holds.length, 1);
+  assert.doesNotMatch(holds[0].who, /dla001|MEC2047F/i);
+  assert.deepEqual(JSON.parse(await back.text('/account/data')).courses_where_your_posts_are_checked_first, ['MEC2047F']);
+  sdb.exec(`UPDATE review_holds SET created_at = datetime('now', '-13 months')`);
+  cleanUp(sdb);
+  assert.equal(sdb.prepare('SELECT COUNT(*) AS n FROM review_holds').get().n, 0);
+}));
+
 test('a new review never inherits the approval of a deleted one', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
   const author = newBrowser();
   await author.signIn('reu001@myuct.ac.za');

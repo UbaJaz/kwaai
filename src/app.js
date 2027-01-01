@@ -1213,6 +1213,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const id = req.user.id;
     db.exec('BEGIN');
     try {
+      for (const { course } of q(`SELECT course FROM reviews WHERE user_id = ? AND ${DISPUTED} UNION SELECT course FROM verdicts WHERE user_id = ? AND status = 'removed'`).all(id, id)) holdNext(course, req.user.email);
       q(`DELETE FROM reports WHERE review_id IN (SELECT id FROM reviews WHERE user_id = ?)`).run(id);
       q(`UPDATE takedowns SET review_id = NULL WHERE review_id IN (SELECT id FROM reviews WHERE user_id = ?)`).run(id);
       q(`DELETE FROM reviews WHERE user_id = ?`).run(id);
