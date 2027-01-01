@@ -209,6 +209,31 @@ In production the server backs itself up: once an hour it checks `BACKUP_DIR` (`
 
 These copies sit on the same volume as the database, so they don't survive losing the volume. Keep a copy off the server too, and keep any off-server copies and volume snapshots for 30 days or less. Thirty copies of today's 4 MB database fit easily on the 1 GB volume.
 
+#### Putting a backup back
+
+Never copy a backup straight over `lekker.db`. SQLite keeps recent changes in `lekker.db-wal` next to it, and that old file then mixes into the backup or corrupts it. Move all the old files away first. On Fly, with the machine running:
+
+```bash
+fly ssh console
+# now on the server
+cd /data
+ls -t backups                      # newest first; pick one
+mkdir before-restore
+mv lekker.db* before-restore/      # moves lekker.db, -wal and -shm
+cp backups/<file> lekker.db
+exit
+# back on your laptop
+fly apps restart <app name from fly.toml>
+```
+
+Visitors may see errors between the `mv` and the restart. On a laptop or another host, stop the app first, then do the same moves in the folder that holds the database.
+
+Afterwards:
+
+- Check that the site opens and the newest reviews look right.
+- Everything since that backup is undone. Accounts and reviews that students deleted are back, and so are reviews a moderator removed and people they banned. Go through them and delete, remove or ban again.
+- Delete `before-restore` once you're sure, and within 30 days: it holds data the privacy notice promises to delete.
+
 ### Housekeeping the server does itself
 
 Every hour it deletes expired sign-in links and sessions, plus moderator-removed reviews, handled takedown requests, closed lecturer suggestions, moderation-log entries and unused calendar links older than 12 months, and lecturers' pasted class lists 30 days after the class's year ends, as the privacy notice promises. In production it also makes the daily backup.
@@ -257,4 +282,4 @@ Slip the whole table if the lawyer's answer is late: don't launch Classes withou
 - [ ] **Check rate limits see real IPs** (after the admin password is set): on your phone on mobile data, try a wrong admin password 6 times until it says to wait. Then open `/admin/login` on your laptop on Wi-Fi and sign in. If the laptop is blocked too, `TRUST_PROXY` is wrong: don't launch.
 - [ ] **Moderators:** check `/mod` daily, so removal requests get handled within the 48 hours the rules promise.
 - [ ] **Decide the review-anonymity wording.** `/privacy` now says plainly that the database links each review to an account (we can see it; nobody else can). If you want the stronger promise (the database can't link them), that's a schema change to do before launch, not after, then update `/privacy#anonymity`.
-- [ ] **Try a restore once:** download a backup, copy it (dev mode adds sample data to the file it opens), run `DB_FILE=<the copy> npm start` on your laptop, and check the reviews and classes are there.
+- [ ] **Try a restore once:** download a backup, copy it (dev mode adds sample data to the file it opens), run `DB_FILE=<the copy> npm start` on your laptop, and check the reviews and classes are there. Then practise [putting a backup back](#putting-a-backup-back) on Fly, before students use the site.
