@@ -2300,6 +2300,28 @@ const inMarch = (t) => t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2
 
 // A fresh server and database for one test, with the admin set up and signed in. The shared server is used by every
 // test, so its per-address sign-in limit runs out; these start clean.
+const fullReview = (yearsAgo, body = '') => ({ lecturer_id: 'none', year: String(new Date().getFullYear() - yearsAgo), teaching: 4, engagement: 4, exams: 4, support: 4, difficulty: 3, workload: 3, body, agree: '1' });
+
+test('a removed review cannot be deleted, or dodged by posting for another year', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const author = newBrowser();
+  await author.signIn('rmv001@myuct.ac.za');
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'First go'));
+  const { id } = sdb.prepare(`SELECT id FROM reviews`).get();
+  await admin.post(`/mod/reviews/${id}/remove`, {});
+  assert.doesNotMatch(await author.text('/account'), new RegExp(`/reviews/${id}/delete`), 'no Delete button that would be refused');
+  await author.post(`/reviews/${id}/delete`, {});
+  assert.equal(sdb.prepare('SELECT status FROM reviews WHERE id = ?').get(id)?.status, 'removed');
+  await author.post('/courses/MEC2047F/review', fullReview(1, 'First go'));
+  const again = sdb.prepare('SELECT status, flags FROM reviews WHERE id != ?').get(id);
+  assert.equal(again.status, 'held');
+  assert.match(again.flags, /Author had a review removed on this course/);
+  const other = newBrowser();
+  await other.signIn('rmv002@myuct.ac.za');
+  await other.post('/courses/MEC2047F/review', fullReview(0, 'Someone else'));
+  assert.match(await newBrowser().text('/courses/MEC2047F'), /1 review\b/, 'other students are published as usual');
+  assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM reviews WHERE status = 'published'`).get().n, 1);
+}));
+
 async function withAdminServer(options, fn) {
   const sdb = openDb(':memory:');
   seed(sdb, { samples: false });

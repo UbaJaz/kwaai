@@ -1344,11 +1344,14 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     }
     const screen = screenComment(review.body);
     if (screen.action === 'reject') return fail(`Your comment can't be posted as written: ${screen.reasons.join(', ').toLowerCase()}. Please remove it and try again.`);
-    const status = screen.action === 'hold' ? 'held' : 'published';
+    // posting the same words under another year or lecturer must not get round a removal
+    const again = q(`SELECT 1 FROM reviews WHERE course = ? AND user_id = ? AND status = 'removed'`).get(c.code, req.user.id);
+    const status = again || screen.action === 'hold' ? 'held' : 'published';
+    const flags = [...screen.reasons, ...(again ? ['Author had a review removed on this course'] : [])].join('|');
     try {
       q(`INSERT INTO reviews (course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(c.code, lecturerId, review.year, req.user.id, review.teaching, review.engagement, review.exams,
-        review.support, review.difficulty, review.workload, review.overall, review.tags, review.body, status, screen.reasons.join('|'));
+        review.support, review.difficulty, review.workload, review.overall, review.tags, review.body, status, flags);
     } catch (e) {
       if (/UNIQUE/.test(e.message)) return fail("You've already reviewed this lecturer for that year. Delete your old review first if you want to redo it.");
       throw e;
@@ -1433,6 +1436,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
   app.post('/reviews/:id/delete', requireUser, (req, res) => {
     const r = q(`SELECT * FROM reviews WHERE id = ? AND user_id = ?`).get(Number(req.params.id) || 0, req.user.id);
     if (!r) return res.status(404).page((notFound(req)));
+    if (r.status === 'removed') return flashRedirect(res, `/courses/${r.course}`, 'error', "A moderator removed this review, so it can't be deleted or posted again. Deleting your account erases it.");
     q(`DELETE FROM reports WHERE review_id = ?`).run(r.id);
     q(`UPDATE takedowns SET review_id = NULL WHERE review_id = ?`).run(r.id);
     q(`DELETE FROM reviews WHERE id = ?`).run(r.id);

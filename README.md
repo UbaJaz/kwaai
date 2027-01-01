@@ -18,7 +18,7 @@ To run it on your own machine (Node 22.13 or later):
 
 ```sh
 npm install
-npm test                      # 183 tests
+npm test                      # 184 tests
 DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 ```
 
@@ -52,7 +52,7 @@ Built by two UCT students, Ubayd Hattas and Jaswin Chinthala, with Claude (Claud
 - **Time it takes:** course pages show the median weekly hours of students who time the course (each counted from their first session, at least two weeks in, over the last 16 weeks), once 5 students qualify, next to the hours its credits suggest.
 - **Recap and Wrapped:** `/study` shows last week (Monday to Sunday) against the week before, the top course, best day and leaderboard ranks. `/study/wrapped` puts a semester on one 9:16 card (hours, days, longest streak, top courses, ranks) for a story screenshot, with the phone's share sheet where there is one.
 - **Installable:** a web app manifest and service worker (`public/sw.js`) let students add Kwaai to their home screen. Today, the week, the year and Marks work offline. Sign-in, account and moderation pages are never cached.
-- **Your data, your call:** `/account` lists your reviews and lets you delete any of them or your whole account. `/privacy` is a POPIA notice and `/terms` the terms of use.
+- **Your data, your call:** `/account` lists your reviews and lets you delete any of them (except one a moderator removed) or your whole account. `/privacy` is a POPIA notice and `/terms` the terms of use.
 - **Hardening:** CSRF tokens on every form, a strict Content-Security-Policy and other security headers, per-IP rate limits (sign-in, reviews, reports, takedowns, suggestions), at most 3 sign-in emails per address per 15 minutes, and sign-in links built from `BASE_URL`, never the request's Host header.
 
 ## Brand
