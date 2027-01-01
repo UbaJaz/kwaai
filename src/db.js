@@ -98,6 +98,10 @@ CREATE TABLE IF NOT EXISTS verdict_reports (
   user_id INTEGER NOT NULL,
   PRIMARY KEY (verdict_id, user_id)
 );
+-- Whose reviews and tips on a course wait for a moderator, after they deleted a reported review, or their account
+-- with one reported or removed. who is a keyed hash of the course and email (holdKey in src/app.js), so a row names
+-- neither. Rows go after 12 months.
+CREATE TABLE IF NOT EXISTS review_holds (who TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS reports (
   id INTEGER PRIMARY KEY,
   review_id INTEGER NOT NULL REFERENCES reviews(id),
@@ -457,6 +461,7 @@ function cleanUp(db, now = Date.now()) {
     DELETE FROM takedowns WHERE status = 'closed' AND created_at < datetime('now', '-12 months');
     DELETE FROM lecturer_suggestions WHERE status != 'open' AND created_at < datetime('now', '-12 months');
     DELETE FROM mod_log WHERE created_at < datetime('now', '-12 months');
+    DELETE FROM review_holds WHERE created_at < datetime('now', '-12 months');
     DELETE FROM calendars WHERE IFNULL(fetched_at, created_at) < datetime('now', '-12 months');`);
   // A pasted class list goes 30 days after its class's year ends (31 January, South African date). Rows for students
   // who joined on Kwaai stay: they're the members themselves.

@@ -1184,6 +1184,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
   // POPIA right of access: everything held about the signed-in student, as a file they can keep
   app.get('/account/data', requireUser, (req, res) => {
     const id = req.user.id;
+    const holds = new Set(q(`SELECT who FROM review_holds`).all().map((h) => h.who));
     const data = {
       exported_at: new Date().toISOString(),
       account: q(`SELECT email, created_at, agreed_at FROM users WHERE id = ?`).get(id),
@@ -1202,6 +1203,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
       flashcards: q(`SELECT course, front, back, due, interval, ease, reps, lapses, created_at FROM cards WHERE user_id = ? ORDER BY created_at`).all(id),
       study_sessions: q(`SELECT course, day, started_at, planned_min, credited_sec, status FROM study_sessions WHERE user_id = ? ORDER BY started_at`).all(id),
       course_details_you_added: q(`SELECT course, kind, data, status, created_at FROM course_facts WHERE user_id = ? ORDER BY created_at`).all(id).map((f) => ({ ...f, data: JSON.parse(f.data) })),
+      courses_where_your_posts_are_checked_first: q(`SELECT code FROM courses`).all().map((c) => c.code).filter((code) => holds.has(holdKey(code, req.user.email))),
       note: 'Your semester plan and "about you" answers are kept only in a cookie on your device and in the plan link, not on our server. Sign-in codes, links and sessions are stored as one-way hashes and deleted when they expire.',
     };
     res.set({ 'Content-Disposition': 'attachment; filename="kwaai-my-data.json"', 'Cache-Control': 'no-store' }).json(data);
@@ -1211,6 +1213,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const id = req.user.id;
     db.exec('BEGIN');
     try {
+      for (const { course } of q(`SELECT course FROM reviews WHERE user_id = ? AND ${DISPUTED} UNION SELECT course FROM verdicts WHERE user_id = ? AND status = 'removed'`).all(id, id)) holdNext(course, req.user.email);
       q(`DELETE FROM reports WHERE review_id IN (SELECT id FROM reviews WHERE user_id = ?)`).run(id);
       q(`UPDATE takedowns SET review_id = NULL WHERE review_id IN (SELECT id FROM reviews WHERE user_id = ?)`).run(id);
       q(`DELETE FROM reviews WHERE user_id = ?`).run(id);
@@ -1346,9 +1349,9 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const screen = screenComment(review.body);
     if (screen.action === 'reject') return fail(`Your comment can't be posted as written: ${screen.reasons.join(', ').toLowerCase()}. Please remove it and try again.`);
     // posting the same words under another year or lecturer must not get round a removal
-    const again = q(`SELECT 1 FROM reviews WHERE course = ? AND user_id = ? AND status = 'removed'`).get(c.code, req.user.id);
-    const status = again || screen.action === 'hold' ? 'held' : 'published';
-    const flags = [...screen.reasons, ...(again ? ['Author had a review removed on this course'] : [])].join('|');
+    const reason = holdReason(c.code, req.user);
+    const status = reason || screen.action === 'hold' ? 'held' : 'published';
+    const flags = [...screen.reasons, reason].filter(Boolean).join('|');
     try {
       // SQLite reuses a deleted newest id, and mod_log approvals are looked up by id: never reuse a logged one
       q(`INSERT INTO reviews (id, course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
@@ -1359,7 +1362,7 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
       throw e;
     }
     flashRedirect(res, `/courses/${c.code}`, status === 'held' ? 'info' : 'ok',
-      status === 'held' ? 'Thanks! A moderator will check your comment before it goes live.' : 'Thanks! Your review is live. 🤙');
+      status === 'held' ? 'Thanks! A moderator will check your review before it goes live.' : 'Thanks! Your review is live. 🤙');
   });
 
   app.post('/courses/:code/verdict', requireUser, requireStudent, limits.verdict, (req, res) => {
@@ -1375,10 +1378,11 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     // A held tip stays held until a moderator looks at it: resubmitting the same words must not put it back up.
     // Changing the words sends it through screening again.
     const stuck = old?.status === 'held' && old.tip === verdict.tip;
-    const status = stuck || screen.action === 'hold' ? 'held' : 'published';
+    const reason = verdict.tip ? holdReason(c.code, req.user) : '';
+    const status = stuck || reason || screen.action === 'hold' ? 'held' : 'published';
     q(`INSERT INTO verdicts (course, user_id, year, lekker, tip, status, flags) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (user_id, course) DO UPDATE SET year = excluded.year, lekker = excluded.lekker, tip = excluded.tip, status = excluded.status, flags = excluded.flags`)
-      .run(c.code, req.user.id, verdict.year, verdict.lekker, verdict.tip, status, stuck ? old.flags : screen.reasons.join('|'));
+      .run(c.code, req.user.id, verdict.year, verdict.lekker, verdict.tip, status, stuck ? old.flags : [...screen.reasons, reason].filter(Boolean).join('|'));
     if (!stuck) q(`DELETE FROM verdict_reports WHERE verdict_id = (SELECT id FROM verdicts WHERE course = ? AND user_id = ?)`).run(c.code, req.user.id);
     flashRedirect(res, back, status === 'held' ? 'info' : 'ok',
       status === 'held' ? 'Thanks! Your vote counts once a moderator has checked your tip.' : `Thanks! You voted ${verdict.lekker ? 'kwaai 🤙' : 'nah 👎'}.`);
@@ -1439,11 +1443,23 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const r = q(`SELECT * FROM reviews WHERE id = ? AND user_id = ?`).get(Number(req.params.id) || 0, req.user.id);
     if (!r) return res.status(404).page((notFound(req)));
     if (r.status === 'removed') return flashRedirect(res, `/courses/${r.course}`, 'error', "A moderator removed this review, so it can't be deleted or posted again. Deleting your account erases it.");
+    const disputed = q(`SELECT 1 FROM reviews WHERE id = ? AND ${DISPUTED}`).get(r.id);
+    if (disputed) holdNext(r.course, req.user.email);
     q(`DELETE FROM reports WHERE review_id = ?`).run(r.id);
     q(`UPDATE takedowns SET review_id = NULL WHERE review_id = ?`).run(r.id);
     q(`DELETE FROM reviews WHERE id = ?`).run(r.id);
-    flashRedirect(res, `/courses/${r.course}`, 'ok', 'Your review was deleted.');
+    flashRedirect(res, `/courses/${r.course}`, 'ok', disputed ? 'Your review was deleted. It had an open report or removal request, so for the next 12 months a moderator checks any review or tip you post on this course before it shows.' : 'Your review was deleted.');
   });
+
+  // Deleting a reported review, or the account, must not get later ones round a moderator (review_holds, src/db.js).
+  // shortcut: the key sits in the same database, so someone holding the file could test a guessed email; move it to an environment variable when author keys land
+  const holdKey = (course, email) => crypto.createHmac('sha256', attendanceSecret).update(`hold|${course}|${email}`).digest('hex');
+  const holdNext = (course, email) => q(`INSERT INTO review_holds (who) VALUES (?) ON CONFLICT(who) DO UPDATE SET created_at = CURRENT_TIMESTAMP`).run(holdKey(course, email));
+  const DISPUTED = `(status = 'removed' OR id IN (SELECT review_id FROM reports WHERE resolved = 0) OR id IN (SELECT review_id FROM takedowns WHERE status = 'open'))`;
+  const holdReason = (course, user) => {
+    if (q(`SELECT 1 FROM reviews WHERE course = ? AND user_id = ? AND status = 'removed' UNION SELECT 1 FROM verdicts WHERE course = ? AND user_id = ? AND status = 'removed'`).get(course, user.id, course, user.id)) return 'Author had a review or tip removed on this course';
+    return q(`SELECT 1 FROM review_holds WHERE who = ?`).get(holdKey(course, user.email)) ? 'Author deleted a reported review, or a removed review or tip, on this course' : '';
+  };
 
   const INSTANT_HIDES_PER_DAY = 3;
   // Approved after a report or removal request: later reports and requests go to the moderator queue without hiding

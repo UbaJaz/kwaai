@@ -2314,12 +2314,68 @@ test('a removed review cannot be deleted, or dodged by posting for another year'
   await author.post('/courses/MEC2047F/review', fullReview(1, 'First go'));
   const again = sdb.prepare('SELECT status, flags FROM reviews WHERE id != ?').get(id);
   assert.equal(again.status, 'held');
-  assert.match(again.flags, /Author had a review removed on this course/);
+  assert.match(again.flags, /Author had a review or tip removed on this course/);
   const other = newBrowser();
   await other.signIn('rmv002@myuct.ac.za');
   await other.post('/courses/MEC2047F/review', fullReview(0, 'Someone else'));
   assert.match(await newBrowser().text('/courses/MEC2047F'), /1 review\b/, 'other students are published as usual');
   assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM reviews WHERE status = 'published'`).get().n, 1);
+}));
+
+test('deleting a reported review does not get later ones round a moderator', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const signedIn = async (email) => { const b = newBrowser(); await b.signIn(email); return b; };
+  const reader = await signedIn('dlr009@myuct.ac.za');
+  const complain = {
+    report: (id) => reader.post(`/reviews/${id}/report`, { reason: 'spam' }),
+    takedown: (id) => newBrowser().post('/takedown', { review_id: String(id), name: 'A Person', email: 'a@example.com', details: 'Please remove' }),
+    nothing: () => {},
+  };
+  for (const [n, how] of Object.keys(complain).entries()) {
+    const author = await signedIn(`dlr00${n}@myuct.ac.za`);
+    const mine = () => sdb.prepare(`SELECT r.id, r.status, r.flags FROM reviews r JOIN users u ON u.id = r.user_id WHERE u.email = ?`).get(`dlr00${n}@myuct.ac.za`);
+    await author.post('/courses/MEC2047F/review', fullReview(0, 'First go'));
+    const first = mine().id;
+    await complain[how](first);
+    assert.equal(mine().status, 'published', `${how} does not hide it`);
+    await author.post(`/reviews/${first}/delete`, {});
+    assert.equal(mine(), undefined, 'a reported review can still come down');
+    await author.post('/courses/MEC2047F/review', fullReview(0, 'Second go'));
+    const second = mine();
+    if (how === 'nothing') { assert.equal(second.status, 'published'); continue; }
+    assert.equal(second.status, 'held', how);
+    assert.match(second.flags, /Author deleted a reported review, or a removed review or tip, on this course/);
+    await admin.post(`/mod/reviews/${second.id}/approve`, {});
+    assert.equal(mine().status, 'published');
+  }
+}));
+
+test('deleting the account and signing up again does not undo a removal', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const email = 'dla001@myuct.ac.za';
+  const author = newBrowser();
+  await author.signIn(email);
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'First go'));
+  await admin.post(`/mod/reviews/${sdb.prepare('SELECT id FROM reviews').get().id}/remove`, {});
+  await author.post('/account/delete', {});
+  const back = newBrowser();
+  await back.signIn(email);
+  const vote = async (tip) => {
+    await back.post('/courses/MEC2047F/verdict', { lekker: '1', year: String(new Date().getFullYear()), tip, agree: '1' });
+    return sdb.prepare('SELECT status FROM verdicts').get().status;
+  };
+  assert.equal(await vote('Start the project early'), 'held');
+  assert.equal(await vote(''), 'published');
+  await back.post('/courses/MEC2047F/review', fullReview(0));
+  await back.post('/courses/MAM1031F/review', fullReview(0));
+  const status = (course) => sdb.prepare('SELECT status FROM reviews WHERE course = ?').get(course).status;
+  assert.equal(status('MEC2047F'), 'held');
+  assert.equal(status('MAM1031F'), 'published');
+  const holds = sdb.prepare('SELECT * FROM review_holds').all();
+  assert.equal(holds.length, 1);
+  assert.doesNotMatch(holds[0].who, /dla001|MEC2047F/i);
+  assert.deepEqual(JSON.parse(await back.text('/account/data')).courses_where_your_posts_are_checked_first, ['MEC2047F']);
+  sdb.exec(`UPDATE review_holds SET created_at = datetime('now', '-13 months')`);
+  cleanUp(sdb);
+  assert.equal(sdb.prepare('SELECT COUNT(*) AS n FROM review_holds').get().n, 0);
 }));
 
 test('a new review never inherits the approval of a deleted one', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {

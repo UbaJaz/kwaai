@@ -2583,6 +2583,7 @@ function privacy(ctx) {
     <li>Your account, reviews and votes stay until you delete them.</li>
     <li>Sign-in links expire after 15 minutes and sessions after 30 days. Both are then deleted.</li>
     <li>Reviews and tips removed by moderators, handled removal requests and the moderators' action log are deleted after 12 months.</li>
+    <li>If you delete a review with an open report or removal request, or delete your account while a review of yours has one or after a moderator removed a review or tip of yours, we keep a scrambled code made from your email and that course for 12 months. While we have it, a moderator checks any review or tip you post on that course before it shows. The code doesn't contain your email, the course or what you wrote.</li>
     <li>A class list a lecturer pasted is deleted by 31 January of the year after the class. The rest of a class (its sessions, attendance, announcements, dates and pulse counts) stays until the lecturer deletes the class or their account.</li>
     <li>Deleting your account removes you from your classes and from class lists you joined, and deletes your attendance marks. If a lecturer's own pasted list includes you, that row and your attendance in that class stay on the lecturer's register, no longer linked to your account, because a missing mark would count as an absence against your DP.</li>
     <li>Database backups are kept for 30 days, so something you delete can stay in a backup for up to 30 days before it's gone for good.</li>
@@ -2645,7 +2646,7 @@ function account(ctx, { reviews, verdicts }) {
 
   <h2 class="section-title">Delete my account</h2>
   <div class="card panel danger-zone">
-    <p>This permanently deletes your account, your email address and <strong>all your votes, tips and reviews</strong>, your study history, and your class memberships and attendance. Attendance on a lecturer's own class list stays on their register, without your account.</p>
+    <p>This permanently deletes your account, your email address and <strong>all your votes, tips and reviews</strong>, your study history, and your class memberships and attendance. Attendance on a lecturer's own class list stays on their register, without your account. If a review of yours has an open report or removal request, or a moderator removed a review or tip of yours, we keep a scrambled code for 12 months, and if you come back a moderator checks any review or tip you post on that course in that time (see <a href="/privacy">Privacy</a>).</p>
     <form method="post" action="/account/delete" data-confirm="Delete your account with all your votes and reviews? This can't be undone."><button class="btn btn-danger">Delete my account</button></form>
   </div>`);
 }
