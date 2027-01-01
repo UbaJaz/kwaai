@@ -1349,8 +1349,9 @@ function createApp(db, { moderators = new Set(), devMode = true, sendLoginEmail,
     const status = again || screen.action === 'hold' ? 'held' : 'published';
     const flags = [...screen.reasons, ...(again ? ['Author had a review removed on this course'] : [])].join('|');
     try {
-      q(`INSERT INTO reviews (course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(c.code, lecturerId, review.year, req.user.id, review.teaching, review.engagement, review.exams,
+      // SQLite reuses a deleted newest id, and mod_log approvals are looked up by id: never reuse a logged one
+      q(`INSERT INTO reviews (id, course, lecturer_id, year, user_id, teaching, engagement, exams, support, difficulty, workload, overall, tags, body, status, flags)
+         VALUES ((SELECT IFNULL(MAX(n), 0) + 1 FROM (SELECT MAX(id) AS n FROM reviews UNION ALL SELECT MAX(review_id) FROM mod_log)), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(c.code, lecturerId, review.year, req.user.id, review.teaching, review.engagement, review.exams,
         review.support, review.difficulty, review.workload, review.overall, review.tags, review.body, status, flags);
     } catch (e) {
       if (/UNIQUE/.test(e.message)) return fail("You've already reviewed this lecturer for that year. Delete your old review first if you want to redo it.");

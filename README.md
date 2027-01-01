@@ -18,7 +18,7 @@ To run it on your own machine (Node 22.13 or later):
 
 ```sh
 npm install
-npm test                      # 184 tests
+npm test                      # 185 tests
 DEMO_MODE=1 DB_FILE=demo.db npm start   # the demo, on http://localhost:3000
 ```
 

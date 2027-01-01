@@ -2322,6 +2322,22 @@ test('a removed review cannot be deleted, or dodged by posting for another year'
   assert.equal(sdb.prepare(`SELECT COUNT(*) AS n FROM reviews WHERE status = 'published'`).get().n, 1);
 }));
 
+test('a new review never inherits the approval of a deleted one', () => withAdminServer({}, async ({ db: sdb, admin, browser: newBrowser }) => {
+  const author = newBrowser();
+  await author.signIn('reu001@myuct.ac.za');
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'he is an idiot honestly'));
+  const first = sdb.prepare(`SELECT id FROM reviews WHERE status = 'held'`).get().id;
+  await admin.post(`/mod/reviews/${first}/approve`, {});
+  await author.post(`/reviews/${first}/delete`, {});
+  await author.post('/courses/MEC2047F/review', fullReview(0, 'Second go'));
+  const { id } = sdb.prepare('SELECT id FROM reviews').get();
+  assert.notEqual(id, first);
+  const reader = newBrowser();
+  await reader.signIn('reu002@myuct.ac.za');
+  await reader.post(`/reviews/${id}/report`, { reason: 'defamation' });
+  assert.equal(sdb.prepare('SELECT status FROM reviews WHERE id = ?').get(id).status, 'held');
+}));
+
 async function withAdminServer(options, fn) {
   const sdb = openDb(':memory:');
   seed(sdb, { samples: false });
